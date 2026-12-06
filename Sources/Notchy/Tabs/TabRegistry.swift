@@ -5,13 +5,13 @@ import SwiftUI
 /// Neuen Tab hinzufügen:
 /// 1. Ordner `Sources/Notchy/Tabs/<Name>/` mit einer SwiftUI-View anlegen.
 /// 2. Unten in `TabRegistry.all` einen Eintrag ergänzen.
-/// Fertig – Kopfzeile und Auswahl kümmern sich um den Rest.
+/// Fertig – Tab-Leiste und Auswahl kümmern sich um den Rest.
 /// Die View bekommt das `NotchViewModel` als EnvironmentObject (z. B. für `requestCollapse()`).
 struct NotchTab: Identifiable {
     /// Stabile ID (wird für den zuletzt gewählten Tab gespeichert)
     let id: String
     let title: String
-    /// SF-Symbol-Name für die Kopfzeile
+    /// SF-Symbol-Name für Titel und Tab-Leiste
     let systemImage: String
     /// Tab nimmt Dateien an: Zieht man Dateien auf den Notch, öffnet er sich mit diesem Tab.
     var acceptsFileDrops = false

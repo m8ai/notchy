@@ -58,7 +58,8 @@ Bedienung:
 
 - Maus auf die Notch bzw. die Pille bewegen, um aufzuklappen
 - Maus aus dem Bereich bewegen, um zuzuklappen
-- 📌 in der Kopfzeile: bleibt offen, bis du es wieder löst
+- Oben neben der Kamera steht der aktuelle Tab, darunter die Tab-Leiste zum Wechseln
+- 📌 oben rechts: bleibt offen, bis du es wieder löst
 - ⚙︎ oder Menüleisten-Symbol → Einstellungen (Login-Start, Verzögerung beim Aufklappen, Verlauf löschen)
 
 ### Screenshot
@@ -279,7 +280,7 @@ NotchTab(id: "beispiel", title: "Beispiel", systemImage: "star") {
 },
 ```
 
-Die Kopfzeile zeigt das Symbol automatisch an. Über `NotchViewModel.activity` kann ein
+Die Tab-Leiste zeigt das Symbol automatisch an (aktiv mit Namen). Über `NotchViewModel.activity` kann ein
 Tab im zugeklappten Notch etwas anzeigen (Symbol + kurzer Text), wie der Timer. Mit `acceptsFileDrops: true` öffnet
 sich der Notch beim Darüberziehen von Dateien direkt mit diesem Tab, mit
 `acceptsLinkDrops: true` beim Darüberziehen von Links oder Text. Die View bekommt das

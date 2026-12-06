@@ -7,12 +7,12 @@
 
 Eine private macOS-App (kein App Store, keine Verteilung) für **einen Nutzer**. Ein
 schwarzer Bereich um die MacBook-Notch klappt beim Überfahren mit der Maus auf
-(600 × 300 pt) und enthält Alltags-Tools in Tabs. Zugeklappt ist er genau so groß wie
+(600 × 340 pt) und enthält Alltags-Tools in Tabs. Zugeklappt ist er genau so groß wie
 die Notch und damit unsichtbar. Auf Bildschirmen ohne Notch erscheint oben mittig eine
 schwarze Pille. Kein Dock-Icon, nur ein Menüleisten-Symbol (Einstellungen, Beim Login
 starten, Beenden).
 
-Tabs (Reihenfolge in der Kopfzeile): **Zwischenablage · Screenshot · File Tools ·
+Tabs (Reihenfolge in der Tab-Leiste): **Zwischenablage · Screenshot · File Tools ·
 Erinnerungen · Musik · Timer · Later**
 
 ## 2. Absprachen mit dem Nutzer
@@ -121,10 +121,15 @@ Sources/Notchy/
 - **Live-Anzeige** (`NotchViewModel.activity`): zugeklappt wird der Notch um 2 × 62 pt
   breiter und zeigt links ein Symbol, rechts einen kurzen Text. Genutzt vom Timer.
 - Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
+- **Kopfbereich zweizeilig** (`ExpandedNotchView`): Zeile 1 neben der Kamera zeigt links
+  Symbol + Titel des aktiven Tabs (14 pt fett), rechts Anheften und Einstellungen.
+  Zeile 2 unter der Kamera ist die Tab-Leiste (`TabBarButton`), zentriert; der aktive
+  Tab ist eine Kapsel mit Symbol und Namen, die beim Wechseln mitgleitet
+  (`matchedGeometryEffect`).
 
 **Neuen Tab hinzufügen:** Ordner `Sources/Notchy/Tabs/<Name>/` mit SwiftUI-View, dann
 einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles Design
-(weiße Schrift, `Color.white.opacity(…)`-Flächen). ⚠️ Die Kopfzeile ist fast voll, siehe 8.
+(weiße Schrift, `Color.white.opacity(…)`-Flächen).
 
 **Datenablage**
 
@@ -165,10 +170,8 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 ## 8. Bekannte Einschränkungen und offene Punkte
 
-- **Kopfzeile fast voll:** Links der Notch sind 170 pt Platz. Die Tab-Symbole werden
-  automatisch schmaler (28 pt → mindestens 20 pt), bei 7 Tabs sind es 23 pt. Ab etwa
-  9 Tabs reicht das nicht mehr; dann Tabs auf beide Seiten verteilen oder ein
-  „Mehr“-Menü (offene Frage 4).
+- **Tab-Leiste:** Sie liegt unter der Kamera und ist 548 pt breit. Darin haben etwa
+  13 Tabs Platz (je 34 pt plus die Kapsel des aktiven Tabs).
 - **Later:** Ziehen von Text öffnet den Notch mit Later, auch wenn man nur zufällig
   markierten Text über den Notch zieht. Kein Export, keine Erinnerung an gemerkte Links.
 - **Tidal:** Das Titelformat im Fenstertitel („Titel - Interpret“) ist eine Annahme und
@@ -200,10 +203,11 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `a3763a4` | Screenshot-Editor ausgebaut (Werkzeuge, Verschönern, Export) |
 | `7a42b3a`, `aa322db` | STATUS.md und CLAUDE.md, Zielgerät eingetragen |
 | `686473e` | Later-Tab (Links, Notizen, Ideen mit Tags), Tab-Symbole passen sich der Breite an |
+| _nächster_ | Zweizeiliger Kopfbereich: Titel fett neben der Kamera, Tab-Leiste darunter; Notch 340 pt hoch |
 
 ## 10. Offene Fragen an den Nutzer
 
-_Antworten hier eintragen, damit sie in jeder Sitzung bekannt sind. Fragen 2–5 will der
+_Antworten hier eintragen, damit sie in jeder Sitzung bekannt sind. Fragen 2, 3 und 5 will der
 Nutzer später beantworten._
 
 1. ~~**Zielgerät**~~ → beantwortet 6.12.2026: vorerst **nur das MacBook Air M4
@@ -212,5 +216,6 @@ Nutzer später beantworten._
 2. **Ungetestetes:** Funktionieren Musik (inkl. Tidal), Timer-Knöpfe und -Mitteilung,
    File Tools (Optionsansicht, AirDrop) und die Mausbedienung im neuen Editor? →
 3. **Nächste Schritte:** Was steht als Nächstes an (neue Tabs, Verbesserungen, Fehler)? →
-4. **Kopfzeile:** Wie sollen weitere Tabs untergebracht werden (siehe 8)? →
+4. ~~**Kopfzeile**~~ → beantwortet 6.12.2026: zweizeilig nach Vorlage des Nutzers (Titel
+   fett neben der Kamera, Tab-Leiste mit Kapsel für den aktiven Tab darunter).
 5. **Tastenkürzel:** Gewünscht, z. B. für Screenshot oder Notch öffnen? Welche? →

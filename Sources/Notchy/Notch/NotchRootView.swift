@@ -72,54 +72,38 @@ struct CollapsedActivityView: View {
     }
 }
 
-/// Inhalt im aufgeklappten Zustand: Kopfzeile mit Tabs + aktiver Tab.
+/// Inhalt im aufgeklappten Zustand: zwei Kopfzeilen + aktiver Tab.
+/// Zeile 1 (neben der Kamera): Symbol und Titel des Tabs links, Anheften/Einstellungen rechts.
+/// Zeile 2 (unter der Kamera): alle Tabs, der aktive als Kapsel mit Namen.
 struct ExpandedNotchView: View {
     @ObservedObject var model: NotchViewModel
     @AppStorage(Settings.selectedTabKey) private var selectedTabID: String = TabRegistry.all[0].id
+    @Namespace private var tabNamespace
 
     private var selectedTab: NotchTab {
         TabRegistry.all.first { $0.id == selectedTabID } ?? TabRegistry.all[0]
     }
 
-    private var horizontalPadding: CGFloat { model.geometry.hasNotch ? 26 : 14 }
-
-    /// Breite eines Tab-Symbols: 28 pt, schmaler (bis 20 pt), wenn links der Kamera sonst kein Platz ist
-    private var tabButtonWidth: CGFloat {
-        let g = model.geometry
-        let side = (model.expandedSize.width - 2 * horizontalPadding - g.notchWidth) / 2
-        let count = CGFloat(TabRegistry.all.count)
-        let fitting = (side - (count - 1) * Self.tabSpacing) / count
-        return max(20, min(28, fitting.rounded(.down)))
-    }
-
-    private static let tabSpacing: CGFloat = 1
-
     var body: some View {
         let g = model.geometry
         VStack(spacing: 6) {
             HStack(spacing: 0) {
-                // Links der Kamera: Tabs
-                HStack(spacing: Self.tabSpacing) {
-                    ForEach(TabRegistry.all) { tab in
-                        HeaderIconButton(systemImage: tab.systemImage,
-                                         help: tab.title,
-                                         isActive: tab.id == selectedTab.id,
-                                         width: tabButtonWidth) {
-                            selectedTabID = tab.id
-                        }
-                    }
+                // Links der Kamera: aktueller Tab
+                HStack(spacing: 8) {
+                    Image(systemName: selectedTab.systemImage)
+                        .font(.system(size: 13, weight: .semibold))
+                    Text(selectedTab.title)
+                        .font(.system(size: 14, weight: .bold))
+                        .lineLimit(1)
                 }
+                .foregroundStyle(.white)
+                .padding(.leading, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 Color.clear.frame(width: g.notchWidth)
 
-                // Rechts der Kamera: Titel + Aktionen
+                // Rechts der Kamera: Aktionen
                 HStack(spacing: 2) {
-                    Text(selectedTab.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.6))
-                        .lineLimit(1)
-                        .padding(.trailing, 6)
                     HeaderIconButton(systemImage: model.isPinned ? "pin.fill" : "pin",
                                      help: model.isPinned ? "Lösen" : "Anheften (bleibt offen)",
                                      isActive: model.isPinned) {
@@ -133,15 +117,71 @@ struct ExpandedNotchView: View {
             }
             .frame(height: g.headerHeight)
 
+            // Unter der Kamera: Tab-Leiste
+            HStack(spacing: 4) {
+                ForEach(TabRegistry.all) { tab in
+                    TabBarButton(tab: tab, isActive: tab.id == selectedTab.id, namespace: tabNamespace) {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                            selectedTabID = tab.id
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: ExpandedNotchView.tabBarHeight)
+
             selectedTab.content()
                 .environmentObject(model)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, horizontalPadding)
+        .padding(.horizontal, g.hasNotch ? 26 : 14)
         .padding(.top, g.hasNotch ? 0 : 4)
         .padding(.bottom, 12)
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
+    }
+
+    static let tabBarHeight: CGFloat = 30
+}
+
+/// Tab in der zweiten Kopfzeile: inaktiv nur Symbol, aktiv Kapsel mit Symbol und Namen.
+struct TabBarButton: View {
+    let tab: NotchTab
+    let isActive: Bool
+    let namespace: Namespace.ID
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: tab.systemImage)
+                    .font(.system(size: 14, weight: .medium))
+                if isActive {
+                    Text(tab.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .transition(.opacity)
+                }
+            }
+            .padding(.horizontal, isActive ? 12 : 0)
+            .frame(minWidth: 34, minHeight: ExpandedNotchView.tabBarHeight)
+            .foregroundStyle(isActive ? .white : .white.opacity(hovering ? 0.85 : 0.55))
+            .background {
+                if isActive {
+                    Capsule()
+                        .fill(Color.white.opacity(0.14))
+                        .matchedGeometryEffect(id: "activeTab", in: namespace)
+                } else if hovering {
+                    Capsule().fill(Color.white.opacity(0.06))
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(tab.title)
+        .onHover { hovering = $0 }
     }
 }
 
@@ -149,7 +189,6 @@ struct HeaderIconButton: View {
     let systemImage: String
     let help: String
     let isActive: Bool
-    var width: CGFloat = 28
     let action: () -> Void
     @State private var hovering = false
 
@@ -157,7 +196,7 @@ struct HeaderIconButton: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .medium))
-                .frame(width: width, height: 24)
+                .frame(width: 28, height: 24)
                 .foregroundStyle(isActive ? .white : .white.opacity(0.55))
                 .background(
                     RoundedRectangle(cornerRadius: 6)
