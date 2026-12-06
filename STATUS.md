@@ -250,7 +250,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `a5c8c3a` | Tabs in den Einstellungen ein- und ausschalten |
 | `4da9397` | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
 | `715ddde` | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
-| _nächster_ | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
+| `f77262a` | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
 
 ## 10. Offene Fragen an den Nutzer
 
