@@ -239,7 +239,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `d3f21fb` | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
 | `a5c8c3a` | Tabs in den Einstellungen ein- und ausschalten |
 | `4da9397` | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
-| _nächster_ | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
+| `715ddde` | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
 
 ## 10. Offene Fragen an den Nutzer
 
