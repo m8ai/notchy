@@ -237,7 +237,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `2c72286` | File Tools heißt Quick Tools und nimmt Text/Links an (u. a. „In Later speichern“); Kalender-Tab mit Ankündigung im Notch |
 | `d3f21fb` | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
 | `a5c8c3a` | Tabs in den Einstellungen ein- und ausschalten |
-| _nächster_ | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
+| `4da9397` | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
 
 ## 10. Offene Fragen an den Nutzer
 
