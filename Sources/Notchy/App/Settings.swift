@@ -4,6 +4,8 @@ import Foundation
 enum Settings {
     static let hoverDelayKey = "hoverDelay"
     static let selectedTabKey = "selectedTab"
+    /// Tab-Reihenfolge als kommagetrennte IDs (leer = Standard aus `TabRegistry.all`)
+    static let tabOrderKey = "tabOrder"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [

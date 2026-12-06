@@ -78,6 +78,7 @@ struct CollapsedActivityView: View {
 struct ExpandedNotchView: View {
     @ObservedObject var model: NotchViewModel
     @AppStorage(Settings.selectedTabKey) private var selectedTabID: String = TabRegistry.all[0].id
+    @AppStorage(Settings.tabOrderKey) private var tabOrder = ""
     @Namespace private var tabNamespace
 
     private var selectedTab: NotchTab {
@@ -119,7 +120,7 @@ struct ExpandedNotchView: View {
 
             // Unter der Kamera: Tab-Leiste
             HStack(spacing: 4) {
-                ForEach(TabRegistry.all) { tab in
+                ForEach(TabRegistry.ordered(tabOrder)) { tab in
                     TabBarButton(tab: tab, isActive: tab.id == selectedTab.id, namespace: tabNamespace) {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             selectedTabID = tab.id

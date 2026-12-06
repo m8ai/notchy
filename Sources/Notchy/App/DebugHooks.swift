@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Versteckte Startoptionen zum Testen ohne Mausbedienung:
 ///   --pin-open                     Notch angeheftet offen starten
+///   --open-settings                Einstellungsfenster öffnen
 ///   --open-editor <bild.png>       Bild direkt im Screenshot-Editor öffnen
 ///   --editor-selftest <in> <out>   Markierungen zeichnen, zuschneiden, als PNG sichern, beenden
 ///   --timer <dauer>                Timer starten, z. B. „8s“, „7:30“, „5“
@@ -18,6 +19,9 @@ import SwiftUI
 enum DebugHooks {
     static func run() {
         let args = CommandLine.arguments
+        if args.contains("--open-settings") {
+            SettingsWindowController.shared.show()
+        }
         if let i = args.firstIndex(of: "--open-editor"), i + 1 < args.count {
             EditorWindowController.open(url: URL(fileURLWithPath: args[i + 1]))
         }

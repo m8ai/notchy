@@ -1,5 +1,9 @@
 # Notchy
 
+<img src="Support/AppIcon-1024.png" width="96" alt="Notchy-Icon">
+
+**Everything you need, right at the notch.** · Version 1.0
+
 Ein schwarzer Bereich um die MacBook-Notch, der sich beim Überfahren mit der Maus
 aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 
@@ -60,7 +64,9 @@ Bedienung:
 - Maus aus dem Bereich bewegen, um zuzuklappen
 - Oben neben der Kamera steht der aktuelle Tab, darunter die Tab-Leiste zum Wechseln
 - 📌 oben rechts: bleibt offen, bis du es wieder löst
-- ⚙︎ oder Menüleisten-Symbol → Einstellungen (Login-Start, Verzögerung beim Aufklappen, Verlauf löschen)
+- ⚙︎ oder Menüleisten-Symbol → Einstellungen (Login-Start, Verzögerung beim Aufklappen,
+  Reihenfolge der Tabs, Verlauf löschen). Die Reihenfolge lässt sich per Ziehen oder mit
+  den Pfeilen ändern, „Zurücksetzen“ stellt die Standardreihenfolge wieder her.
 
 ### Screenshot
 
@@ -192,6 +198,7 @@ Links, Notizen und Ideen für später merken und per Suche oder Tag wiederfinden
 
 ```bash
 open build/Notchy.app --args --pin-open                    # Notch angeheftet offen starten
+open build/Notchy.app --args --open-settings               # Einstellungen öffnen
 open build/Notchy.app --args --open-editor ~/Bild.png      # Bild direkt im Editor öffnen
 build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Editor-Export testen (schlicht, verschönert, JPEG)
 open build/Notchy.app --args --timer 10s                    # Timer starten
@@ -252,8 +259,10 @@ tccutil reset ScreenCapture com.m8ai.notchy
 
 ```
 Package.swift
-Support/Info.plist            # Bundle-Infos (LSUIElement, Usage-Texte)
+Support/Info.plist            # Bundle-Infos (Version, LSUIElement, Usage-Texte)
+Support/AppIcon.icns          # App-Icon (+ AppIcon-1024.png als Vorschau)
 scripts/build.sh              # baut build/Notchy.app
+scripts/make-icon.sh          # zeichnet das Icon neu (make-icon.swift)
 Sources/Notchy/
   App/                        # Einstieg, Menüleiste, Einstellungen, Login-Item
   Notch/                      # Panel, Geometrie, Form, Maus-Erkennung

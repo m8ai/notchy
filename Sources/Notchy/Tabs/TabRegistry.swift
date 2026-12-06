@@ -55,4 +55,17 @@ enum TabRegistry {
             AnyView(LaterTabView())
         },
     ]
+
+    /// Tabs in der vom Nutzer gewählten Reihenfolge (`Settings.tabOrderKey`).
+    /// Unbekannte IDs fallen weg, neue Tabs kommen hinten dazu.
+    static func ordered(_ order: String) -> [NotchTab] {
+        let ids = order.split(separator: ",").map(String.init)
+        var result = ids.compactMap { id in all.first { $0.id == id } }
+        result += all.filter { tab in !result.contains { $0.id == tab.id } }
+        return result
+    }
+
+    static func orderString(_ tabs: [NotchTab]) -> String {
+        tabs.map(\.id).joined(separator: ",")
+    }
 }

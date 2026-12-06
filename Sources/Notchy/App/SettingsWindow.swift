@@ -25,9 +25,14 @@ struct SettingsView: View {
     @State private var loginError: String?
     @AppStorage(Settings.hoverDelayKey) private var hoverDelay: Double = 0.1
     @State private var confirmClear = false
+    @AppStorage(Settings.tabOrderKey) private var tabOrder = ""
 
     var body: some View {
         Form {
+            Section {
+                AboutHeader()
+            }
+
             Section("Allgemein") {
                 Toggle("Beim Login starten", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, newValue in
@@ -54,6 +59,8 @@ struct SettingsView: View {
                 }
             }
 
+            tabOrderSection
+
             Section("Zwischenablage") {
                 LabeledContent("Speicherort") {
                     Text(ClipboardStore.shared.directory.path)
@@ -71,14 +78,88 @@ struct SettingsView: View {
                 }
             }
 
-            Section {
-                LabeledContent("Version") {
-                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
-                }
-            }
         }
         .formStyle(.grouped)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Reihenfolge der Tabs
+
+    private var tabOrderSection: some View {
+        let tabs = TabRegistry.ordered(tabOrder)
+        return Section {
+            ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
+                HStack(spacing: 10) {
+                    Image(systemName: "line.3.horizontal")
+                        .foregroundStyle(.tertiary)
+                    Image(systemName: tab.systemImage)
+                        .frame(width: 20)
+                    Text(tab.title)
+                    Spacer()
+                    Button { move(from: index, to: index - 1) } label: { Image(systemName: "chevron.up") }
+                        .disabled(index == 0)
+                        .help("Nach vorne")
+                    Button { move(from: index, to: index + 1) } label: { Image(systemName: "chevron.down") }
+                        .disabled(index == tabs.count - 1)
+                        .help("Nach hinten")
+                }
+                .buttonStyle(.borderless)
+            }
+            .onMove { source, destination in
+                var reordered = tabs
+                reordered.move(fromOffsets: source, toOffset: destination)
+                tabOrder = TabRegistry.orderString(reordered)
+            }
+        } header: {
+            Text("Reihenfolge der Tabs")
+        } footer: {
+            HStack {
+                Text("Ziehen oder mit den Pfeilen verschieben.")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Zurücksetzen") { tabOrder = "" }
+                    .disabled(TabRegistry.orderString(tabs) == TabRegistry.orderString(TabRegistry.all))
+            }
+            .font(.caption)
+        }
+    }
+
+    private func move(from index: Int, to target: Int) {
+        var tabs = TabRegistry.ordered(tabOrder)
+        guard tabs.indices.contains(index), tabs.indices.contains(target) else { return }
+        tabs.swapAt(index, target)
+        withAnimation { tabOrder = TabRegistry.orderString(tabs) }
+    }
+}
+
+/// Kopf der Einstellungen: Icon, Name, Leitsatz, Version.
+private struct AboutHeader: View {
+    private var version: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let short = info["CFBundleShortVersionString"] as? String ?? "–"
+        if let build = info["CFBundleVersion"] as? String {
+            return "Version \(short) (Build \(build))"
+        }
+        return "Version \(short)"
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 64, height: 64)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Notchy")
+                    .font(.title2.bold())
+                Text("Everything you need, right at the notch.")
+                    .foregroundStyle(.secondary)
+                Text(version)
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 4)
     }
 }

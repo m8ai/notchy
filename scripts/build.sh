@@ -51,6 +51,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Notchy" "$APP/Contents/MacOS/Notchy"
 cp Support/Info.plist "$APP/Contents/Info.plist"
+cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 # Build-Nummer = Anzahl Commits (falls Git verfügbar)
 if BUILD_NO="$(git rev-list --count HEAD 2>/dev/null)"; then

@@ -65,6 +65,8 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | Option | Zweck |
 | --- | --- |
 | `--pin-open` | Notch angeheftet offen starten (für Screenshots der Oberfläche) |
+| `--open-settings` | Einstellungsfenster öffnen (Fenster-ID per `CGWindowListCopyWindowInfo`, dann `screencapture -l <id>`) |
+| `-tabOrder <ids>` | Tab-Reihenfolge nur für diesen Start, z. B. `later,timer,clipboard` |
 | `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools`, `reminders`, `music`, `timer`, `later` |
 | `--open-editor <bild>` | Bild direkt im Screenshot-Editor öffnen |
 | `--editor-selftest <ein> <aus>` | alle Markierungen + 3 Exporte (schlicht, verschönert, JPEG), dann beenden |
@@ -89,7 +91,8 @@ Notchy wieder normal starten (`open build/Notchy.app`).
 
 ```
 Package.swift                       # ein executableTarget „Notchy“
-Support/Info.plist                  # LSUIElement, Usage-Texte (Erinnerungen, Apple Events)
+Support/Info.plist                  # Version 1.0, LSUIElement, Icon, Usage-Texte (Erinnerungen, Apple Events)
+Support/AppIcon.icns                # App-Icon; neu zeichnen mit scripts/make-icon.sh (make-icon.swift)
 scripts/build.sh                    # Build → .app-Bundle → Signatur → optional install/run
 Sources/Notchy/
   App/        main.swift (NSApplication, .accessory), AppDelegate (Start, unsichtbares
@@ -121,6 +124,10 @@ Sources/Notchy/
 - **Live-Anzeige** (`NotchViewModel.activity`): zugeklappt wird der Notch um 2 × 62 pt
   breiter und zeigt links ein Symbol, rechts einen kurzen Text. Genutzt vom Timer.
 - Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
+- **Tab-Reihenfolge:** `TabRegistry.ordered(_:)` sortiert nach `tabOrder` (kommagetrennte
+  IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu.
+- **Einstellungen:** oben Info-Bereich (Icon, „Notchy“, „Everything you need, right at the
+  notch.“, Version + Build), dann Allgemein, Reihenfolge der Tabs, Zwischenablage.
 - **Kopfbereich zweizeilig** (`ExpandedNotchView`): Zeile 1 neben der Kamera zeigt links
   Symbol + Titel des aktiven Tabs (14 pt fett), rechts Anheften und Einstellungen.
   Zeile 2 unter der Kamera ist die Tab-Leiste (`TabBarButton`), zentriert; der aktive
@@ -139,7 +146,7 @@ einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles De
 | Later-Einträge | `~/Library/Application Support/Notchy/Later/items.json` |
 | Screenshot-Originale (letzte 12) | `~/Library/Application Support/Notchy/Screenshots/` |
 | Editor-Exporte zum Ziehen/Teilen | `$TMPDIR/Notchy-Export/` |
-| Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory` |
+| Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `tabOrder`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory` |
 
 ## 6. Funktionen und Teststand
 
@@ -148,7 +155,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 | Bereich | Inhalt | Technik | Stand |
 | --- | --- | --- | --- |
-| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen, Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️) |
+| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen (mit Tab-Reihenfolge), Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️, Tab-Reihenfolge 🧪 Ansicht · ⚠️ Ziehen/Pfeile) |
 | Zwischenablage | 50 Einträge Text + Bilder, Suche, Klick kopiert, bleibt erhalten, Passwort-Manager ignoriert | Polling `changeCount` 0,5 s | ✅ |
 | Screenshot | Bereich/Fenster/Bildschirm, letzte 12 Aufnahmen | `/usr/sbin/screencapture` | ✅ |
 | Screenshot-Editor v2 | Auswählen/Verschieben, Pfeil, Linie, Rechteck, Ellipse, Stift, Textmarker, Text, Nummern, Weichzeichnen, Verpixeln, Zuschneiden, 9 Farben, S/M/L, Undo/Redo; Verschönern (Format, Hintergrund, Abstand, Ecken, Schatten, Neigung, Fensterrahmen); Export PNG/JPEG 1x/2x, Teilen, Bild ziehen | SwiftUI Canvas + ImageRenderer, CoreImage | 🧪 Export & Darstellung · ⚠️ Mausbedienung, Teilen, Bild ziehen |
@@ -204,6 +211,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `7a42b3a`, `aa322db` | STATUS.md und CLAUDE.md, Zielgerät eingetragen |
 | `686473e` | Later-Tab (Links, Notizen, Ideen mit Tags), Tab-Symbole passen sich der Breite an |
 | `a1ad456` | Zweizeiliger Kopfbereich: Titel fett neben der Kamera, Tab-Leiste darunter; Notch 340 pt hoch |
+| _nächster_ | Version 1.0, App-Icon, Info-Bereich und Tab-Reihenfolge in den Einstellungen |
 
 ## 10. Offene Fragen an den Nutzer
 
