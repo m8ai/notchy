@@ -215,7 +215,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `a1ad456` | Zweizeiliger Kopfbereich: Titel fett neben der Kamera, Tab-Leiste darunter; Notch 340 pt hoch |
 | `7626bfc` | Version 1.0, App-Icon, Info-Bereich und Tab-Reihenfolge in den Einstellungen |
 | `f5f0669` | Icon: großes schwarzes „N“ auf dem Verlauf; „© Alexander Mate“ in den Einstellungen |
-| _nächster_ | Tab-Reihenfolge: Ziehen repariert (draggable/dropDestination statt onMove) |
+| `b6224c5` | Tab-Reihenfolge: Ziehen repariert (draggable/dropDestination statt onMove) |
 
 ## 10. Offene Fragen an den Nutzer
 
