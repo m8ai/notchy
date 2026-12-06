@@ -39,7 +39,7 @@ Erinnerungen · Musik · Timer**
 | Lokaler Ordner | `~/Documents/Claude/Notchy` |
 | Git-Autor (nur in diesem Repo) | `Alexander Mate <m8ai@users.noreply.github.com>` (bewusst die noreply-Adresse) |
 | Push | über `gh` (Homebrew, angemeldet als `m8ai`), `PATH` muss `/opt/homebrew/bin` enthalten |
-| Entwicklungs-Mac | MacBook Air M4 (Mac16,12), macOS 27.2, Bildschirm 1710 × 1112 pt, Notch 208 × 37,5 pt |
+| Ziel- und Entwicklungs-Mac | MacBook Air M4 (Mac16,12), macOS 27.2, Bildschirm 1710 × 1112 pt, Notch 208 × 37,5 pt, **kein externer Monitor** (einziges Zielgerät, Stand 6.12.2026) |
 | Swift | 6.4, Package im Swift-5-Sprachmodus (`swift-tools-version:5.10`), Ziel macOS 14+ |
 | Xcode | `/Applications/Xcode.app` (27.2), wird nur als Toolchain genutzt, nicht als GUI |
 | Signatur | selbst signiertes Zertifikat **„Notchy Dev“** im Schlüsselbund, damit Berechtigungen Neu-Builds überleben |
@@ -192,11 +192,12 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 ## 10. Offene Fragen an den Nutzer
 
-_Antworten hier eintragen, damit sie in jeder Sitzung bekannt sind._
+_Antworten hier eintragen, damit sie in jeder Sitzung bekannt sind. Fragen 2–5 will der
+Nutzer später beantworten._
 
-1. **Zielgerät:** Gebaut wird auf einem MacBook Air M4 mit macOS 27.2. Am Anfang war von
-   einem MacBook Pro M3 mit macOS 15 die Rede. Läuft Notchy auch dort, und gibt es
-   externe Monitore? →
+1. ~~**Zielgerät**~~ → beantwortet 6.12.2026: vorerst **nur das MacBook Air M4
+   (macOS 27.2), ohne externen Monitor**. Pille und Mehrbildschirm-Fälle haben keine
+   Priorität.
 2. **Ungetestetes:** Funktionieren Musik (inkl. Tidal), Timer-Knöpfe und -Mitteilung,
    File Tools (Optionsansicht, AirDrop) und die Mausbedienung im neuen Editor? →
 3. **Nächste Schritte:** Was steht als Nächstes an (neue Tabs, Verbesserungen, Fehler)? →
