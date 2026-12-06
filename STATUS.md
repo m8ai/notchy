@@ -203,7 +203,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `a3763a4` | Screenshot-Editor ausgebaut (Werkzeuge, Verschönern, Export) |
 | `7a42b3a`, `aa322db` | STATUS.md und CLAUDE.md, Zielgerät eingetragen |
 | `686473e` | Later-Tab (Links, Notizen, Ideen mit Tags), Tab-Symbole passen sich der Breite an |
-| _nächster_ | Zweizeiliger Kopfbereich: Titel fett neben der Kamera, Tab-Leiste darunter; Notch 340 pt hoch |
+| `a1ad456` | Zweizeiliger Kopfbereich: Titel fett neben der Kamera, Tab-Leiste darunter; Notch 340 pt hoch |
 
 ## 10. Offene Fragen an den Nutzer
 
