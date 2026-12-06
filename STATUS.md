@@ -211,7 +211,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `7a42b3a`, `aa322db` | STATUS.md und CLAUDE.md, Zielgerät eingetragen |
 | `686473e` | Later-Tab (Links, Notizen, Ideen mit Tags), Tab-Symbole passen sich der Breite an |
 | `a1ad456` | Zweizeiliger Kopfbereich: Titel fett neben der Kamera, Tab-Leiste darunter; Notch 340 pt hoch |
-| _nächster_ | Version 1.0, App-Icon, Info-Bereich und Tab-Reihenfolge in den Einstellungen |
+| `7626bfc` | Version 1.0, App-Icon, Info-Bereich und Tab-Reihenfolge in den Einstellungen |
 
 ## 10. Offene Fragen an den Nutzer
 
