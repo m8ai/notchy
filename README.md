@@ -6,8 +6,6 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 - Swift + SwiftUI, macOS 14+, keine Fremdbibliotheken
 - Kein Dock-Icon, nur ein Menüleisten-Symbol (Einstellungen, Beim Login starten, Beenden)
 - Auf Bildschirmen ohne Notch erscheint oben mittig eine schwarze Pille
-- Optional: `ffmpeg` und `cwebp` (Homebrew) für MP3, WebP und exotische Videoformate.
-  macOS kann diese Formate selbst nicht schreiben bzw. lesen.
 
 ## Stand
 
@@ -16,7 +14,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Notch-Fenster (Auf-/Zuklappen, Pille ohne Notch, Anheften) | ✅ |
 | Zwischenablage (50 Einträge, Text + Bilder, Suche, bleibt erhalten) | ✅ |
 | Screenshot + Editor (Pfeil, Rechteck, Stift, Text, Zuschneiden) | ✅ |
-| Dateikonvertierung (Bilder, Video → MP4, Audio → M4A/MP3) | ✅ |
+| File Tools (Konvertieren, Resize, Komprimieren, Text kopieren, PDF, AirDrop, ZIP) | ✅ |
 | Erinnerungen (anzeigen, abhaken, neu anlegen) | ✅ |
 | Musik (Apple Music, Spotify, Tidal) | ✅ |
 
@@ -76,29 +74,31 @@ Bedienung:
 3. Unter „Zuletzt“ stehen die letzten 12 Original-Aufnahmen. Klick öffnet sie erneut
    im Editor, Rechtsklick bietet Kopieren, Im Finder zeigen und Löschen.
 
-### Dateikonvertierung
+### File Tools
 
 1. Datei(en) oder einen Ordner auf den Notch ziehen. Er klappt auf und springt in den
-   Tab „Konvertieren“. Alternativ „Dateien auswählen …“ im Tab.
-2. Die Umwandlung startet sofort. Das Ergebnis landet **neben dem Original**, oder in
-   „Downloads“, wenn der Ordner schreibgeschützt ist. Nichts wird überschrieben, bei
-   gleichem Namen wird „(konvertiert)“ angehängt.
-3. Klick auf eine fertige Zeile zeigt die Datei im Finder. Du kannst sie auch direkt
-   aus der Liste herausziehen.
+   Tab „File Tools“. Alternativ „Dateien auswählen …“ im Tab. Weitere Dateien lassen
+   sich dazuziehen.
+2. Aktion wählen. Aktionen, die zu keiner der Dateien passen, sind ausgegraut. Passen
+   nur einige Dateien, werden die übrigen übersprungen, mit Hinweis.
+3. Ergebnisse landen **neben dem Original**, oder in „Downloads“, wenn der Ordner
+   schreibgeschützt ist. Nichts wird überschrieben (sonst „Name 2“). Klick auf ein
+   Ergebnis zeigt es im Finder, du kannst es auch direkt herausziehen.
+4. „Weitere Aktion“ wendet eine andere Aktion auf dieselben Dateien an, „Neue Dateien“
+   leert die Auswahl.
 
-Zielformate wählst du oben im Tab:
-
-| Eingang | Ziel | Womit |
+| Aktion | Für | Was passiert |
 | --- | --- | --- |
-| Bilder (PNG, JPG, HEIC, WebP, TIFF, GIF …) | PNG, JPG, HEIC | macOS (ImageIO) |
-| | WebP | `cwebp` → `brew install webp` |
-| Video (MOV, MP4, M4V …) | MP4 (H.264/HEVC + AAC) | macOS (AVFoundation) |
-| Video (MKV, WebM, AVI …) | MP4 | `ffmpeg` → `brew install ffmpeg` |
-| Audio (WAV, AIFF, FLAC, MP3, M4A …) | M4A (AAC) | macOS (AVFoundation) |
-| | MP3 | `ffmpeg` → `brew install ffmpeg` |
+| Konvertieren | Bilder (auch WebP, TIFF, GIF als Quelle) | nach PNG, JPG oder HEIC. Transparenz wird bei JPG weiß. |
+| Resize | Bilder | längere Seite auf 50 %, 75 %, 1920, 1280 oder 800 px, nie größer als das Original. Name z. B. „Foto (1920×1280).jpg“ |
+| Komprimieren | Bilder, PDFs | Stärke Leicht/Mittel/Stark. JPG/HEIC bleiben im Format, andere Bilder werden JPG (mit Transparenz HEIC). „Stark“ verkleinert zusätzlich auf max. 2560 px. PDFs: Bilder als JPEG in Bildschirmauflösung. Zeigt die Ersparnis an. |
+| Text kopieren | Bilder, PDFs, Text/RTF/Word | Texterkennung (Deutsch + Englisch) für Bilder und gescannte PDFs, sonst den enthaltenen Text. Ergebnis in der Zwischenablage. |
+| PDF erstellen | Bilder, PDFs | ein PDF in der gezogenen Reihenfolge, Bilder je auf einer A4-Seite (quer bei Querformat) |
+| AirDrop | alle | öffnet das AirDrop-Fenster mit den Dateien |
+| ZIP | alle, auch Ordner | wie „Komprimieren“ im Finder: „Name.zip“ bzw. „Archiv.zip“ |
 
-Fehlt ein Werkzeug, ist das Format im Menü ausgegraut, mit Installationshinweis.
-Transparente Bilder werden für JPG auf Weiß gelegt.
+Alles läuft mit Bordmitteln von macOS (ImageIO, Vision, PDFKit, `ditto`), ohne
+zusätzliche Programme.
 
 ### Erinnerungen
 
@@ -133,14 +133,15 @@ Transparente Bilder werden für JPG auf Weiß gelegt.
 open build/Notchy.app --args --pin-open                    # Notch angeheftet offen starten
 open build/Notchy.app --args --open-editor ~/Bild.png      # Bild direkt im Editor öffnen
 build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Editor-Export testen
-build/Notchy.app/Contents/MacOS/Notchy -convertImageFormat webp --convert a.heic b.wav   # Konvertierung testen
+open build/Notchy.app --args --pin-open -selectedTab filetools --stage a.jpg b.pdf   # Dateien ablegen
+build/Notchy.app/Contents/MacOS/Notchy -fileToolsConvertFormat heic --filetool convert a.png   # Aktion testen
 ```
 
 ## Berechtigungen
 
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
-| Notch, Zwischenablage, Konvertierung | keine | – |
+| Notch, Zwischenablage, File Tools | keine | – |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
 | Erinnerungen | Erinnerungen (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Erinnerungen → Notchy → „Vollzugriff“ |
 | Musik: Apple Music, Spotify | Automation (Music bzw. Spotify) | Wird beim ersten Öffnen des Tabs abgefragt, während der Player läuft. Sonst: Datenschutz & Sicherheit → Automation → Notchy |
@@ -194,7 +195,7 @@ Sources/Notchy/
     Clipboard/                # Zwischenablage-Tab
     Screenshot/               # Aufnahme (screencapture) + Tab
       Editor/                 # Editor-Fenster, Markierungen, Export
-    Convert/                  # Dateikonvertierung (Formate, Engine, Warteschlange, Tab)
+    FileTools/                # File Tools (Aktionen, Bild-/Dokument-Werkzeuge, Tab)
     Reminders/                # Erinnerungen über EventKit
     Music/                    # Musik-Steuerung (AppleScript, Medientasten)
 ```

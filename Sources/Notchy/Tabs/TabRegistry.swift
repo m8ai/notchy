@@ -36,8 +36,8 @@ enum TabRegistry {
         NotchTab(id: "screenshot", title: "Screenshot", systemImage: "camera.viewfinder") {
             AnyView(ScreenshotTabView())
         },
-        NotchTab(id: "convert", title: "Konvertieren", systemImage: "arrow.triangle.2.circlepath", acceptsFileDrops: true) {
-            AnyView(ConvertTabView())
+        NotchTab(id: "filetools", title: "File Tools", systemImage: "doc.badge.gearshape", acceptsFileDrops: true) {
+            AnyView(FileToolsTabView())
         },
         NotchTab(id: "reminders", title: "Erinnerungen", systemImage: "checklist") {
             AnyView(RemindersTabView())
