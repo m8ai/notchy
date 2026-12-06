@@ -13,7 +13,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | --- | --- |
 | Notch-Fenster (Auf-/Zuklappen, Pille ohne Notch, Anheften) | ✅ |
 | Zwischenablage (50 Einträge, Text + Bilder, Suche, bleibt erhalten) | ✅ |
-| Screenshot + Editor (Pfeil, Rechteck, Stift, Text, Zuschneiden) | ✅ |
+| Screenshot + Editor (Markieren, Weichzeichnen, Verschönern, Export) | ✅ |
 | File Tools (Konvertieren, Resize, Komprimieren, Text kopieren, PDF, AirDrop, ZIP) | ✅ |
 | Erinnerungen (anzeigen, abhaken, neu anlegen) | ✅ |
 | Musik (Apple Music, Spotify, Tidal) | ✅ |
@@ -65,15 +65,43 @@ Bedienung:
 1. Tab „Screenshot“ öffnen und **Bereich**, **Fenster** oder **Bildschirm** wählen.
    Der Notch klappt zu, dann wie gewohnt mit ⌘⇧4 auswählen (Leertaste wechselt zur
    Fensterauswahl, Esc bricht ab).
-2. Danach öffnet sich der Editor:
-   - Werkzeuge: Pfeil, Rechteck, Stift, Text (klicken, tippen, Enter), Zuschneiden
-     (Bereich ziehen, der übrig bleiben soll)
-   - Farbe und Stärke S/M/L (gilt auch für die Textgröße)
-   - ⌘Z widerruft, auch das Zuschneiden
-   - **Kopieren** (⌘C) legt das Ergebnis als PNG in die Zwischenablage,
-     **Sichern …** (⌘S) speichert es als PNG.
+2. Danach öffnet sich der Editor (siehe unten).
 3. Unter „Zuletzt“ stehen die letzten 12 Original-Aufnahmen. Klick öffnet sie erneut
    im Editor, Rechtsklick bietet Kopieren, Im Finder zeigen und Löschen.
+
+### Screenshot-Editor
+
+**Werkzeugleiste**
+
+| Werkzeug | Bedienung |
+| --- | --- |
+| Auswählen | Markierung anklicken und ziehen; ⌫ löscht sie; Farbe/Stärke wählen ändert sie |
+| Pfeil, Linie, Rechteck, Ellipse | ziehen |
+| Stift, Textmarker | freihand ziehen (Textmarker halbtransparent, zum Hervorheben) |
+| Text | klicken, tippen, Enter |
+| Nummer | klicken setzt fortlaufende Nummern ①②③ |
+| Weichzeichnen, Verpixeln | Bereich ziehen, z. B. für Passwörter oder Namen |
+| Zuschneiden | Bereich ziehen, der übrig bleiben soll |
+
+Dazu 9 Farben und die Stärke S/M/L (gilt auch für Text- und Nummerngröße).
+⌘Z widerruft, ⇧⌘Z wiederholt, beides auch für Zuschnitt und Verschieben.
+
+**Seitenleiste „Verschönern“**
+
+- **Format:** Passend, 16:9 (X, YouTube), Quadrat, 4:5 (Instagram), 9:16 (Story),
+  1,91:1 (LinkedIn). Der Screenshot wird mittig auf eine Fläche in diesem Format gesetzt.
+- **Hintergrund:** Kein Hintergrund (reiner Screenshot), Transparent, neun Verläufe
+  oder eine eigene Farbe.
+- **Screenshot:** Abstand, Ecken, Schatten, Neigung (3D) und Fensterrahmen mit den drei
+  Fensterpunkten. Der Rahmen wird automatisch hell oder dunkel, passend zum Screenshot.
+  Diese Regler gelten nur mit Hintergrund.
+- **Export:** PNG oder JPEG (Transparenz wird bei JPEG weiß), 1x oder 2x (Retina).
+
+Die Einstellungen bleiben für den nächsten Screenshot erhalten.
+
+**Kopfzeile:** Exportgröße in Pixeln, Teilen, Sichern … (⌘S), Kopieren (⌘C, immer als
+PNG) und **Kopieren & schließen** (⌘↩). Mit **Bild ziehen** unten rechts ziehst du das
+fertige Bild direkt in eine andere App oder in den Finder.
 
 ### File Tools
 
@@ -145,7 +173,7 @@ zusätzliche Programme.
 ```bash
 open build/Notchy.app --args --pin-open                    # Notch angeheftet offen starten
 open build/Notchy.app --args --open-editor ~/Bild.png      # Bild direkt im Editor öffnen
-build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Editor-Export testen
+build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Editor-Export testen (schlicht, verschönert, JPEG)
 open build/Notchy.app --args --timer 10s                    # Timer starten
 open build/Notchy.app --args --pin-open -selectedTab filetools --stage a.jpg b.pdf   # Dateien ablegen
 build/Notchy.app/Contents/MacOS/Notchy -fileToolsConvertFormat heic --filetool convert a.png   # Aktion testen

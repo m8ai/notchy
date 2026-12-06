@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// Versteckte Startoptionen zum Testen ohne Mausbedienung:
 ///   --pin-open                     Notch angeheftet offen starten
@@ -58,22 +59,68 @@ enum DebugHooks {
             NSLog("Notchy-Selbsttest: Bild nicht lesbar")
             exit(1)
         }
+        doc.persistsSettings = false
         let w = CGFloat(doc.image.width), h = CGFloat(doc.image.height)
-        doc.color = .red
-        doc.add(doc.makeAnnotation(.arrow(from: CGPoint(x: w * 0.2, y: h * 0.7), to: CGPoint(x: w * 0.45, y: h * 0.4))))
-        doc.color = .yellow
-        doc.add(doc.makeAnnotation(.rectangle(CGRect(x: w * 0.5, y: h * 0.3, width: w * 0.3, height: h * 0.3))))
-        doc.color = .green
-        doc.strokeSize = .large
-        doc.add(doc.makeAnnotation(.pen((0..<40).map { CGPoint(x: w * 0.15 + CGFloat($0) * w * 0.015, y: h * 0.25 + sin(CGFloat($0) / 4) * h * 0.05) })))
-        doc.color = .white
-        doc.add(doc.makeAnnotation(.text(at: CGPoint(x: w * 0.52, y: h * 0.65), "Notchy Selbsttest")))
-        doc.crop(to: CGRect(x: w * 0.1, y: h * 0.15, width: w * 0.8, height: h * 0.7))
-        guard let png = doc.renderPNG() else {
-            NSLog("Notchy-Selbsttest: Rendern fehlgeschlagen")
-            exit(2)
+        func add(_ color: Color, _ shape: Annotation.Shape) {
+            doc.color = color
+            doc.add(doc.makeAnnotation(shape))
         }
-        try? png.write(to: output)
+        let palette = EditorDocument.palette
+        add(palette[0], .arrow(from: CGPoint(x: w * 0.2, y: h * 0.7), to: CGPoint(x: w * 0.45, y: h * 0.4)))
+        add(palette[2], .rectangle(CGRect(x: w * 0.5, y: h * 0.3, width: w * 0.3, height: h * 0.3)))
+        add(palette[4], .ellipse(CGRect(x: w * 0.15, y: h * 0.45, width: w * 0.2, height: h * 0.15)))
+        add(palette[5], .line(from: CGPoint(x: w * 0.12, y: h * 0.8), to: CGPoint(x: w * 0.85, y: h * 0.8)))
+        add(palette[2], .highlighter((0..<30).map { CGPoint(x: w * 0.3 + CGFloat($0) * w * 0.01, y: h * 0.22) }))
+        doc.strokeSize = .large
+        let wave: [CGPoint] = (0..<40).map { i -> CGPoint in
+            let x: CGFloat = w * 0.15 + CGFloat(i) * w * 0.015
+            let y: CGFloat = h * 0.25 + sin(CGFloat(i) / 4) * h * 0.05
+            return CGPoint(x: x, y: y)
+        }
+        add(palette[3], .pen(wave))
+        add(.white, .text(at: CGPoint(x: w * 0.52, y: h * 0.65), "Notchy Selbsttest"))
+        add(palette[4], .counter(center: CGPoint(x: w * 0.5, y: h * 0.3), number: doc.nextCounterNumber))
+        add(palette[4], .counter(center: CGPoint(x: w * 0.5, y: h * 0.6), number: doc.nextCounterNumber))
+        add(.black, .blur(CGRect(x: w * 0.6, y: h * 0.4, width: w * 0.15, height: h * 0.1)))
+        add(.black, .pixelate(CGRect(x: w * 0.25, y: h * 0.55, width: w * 0.15, height: h * 0.1)))
+        // Verschieben + Widerrufen/Wiederholen
+        if let first = doc.annotations.first {
+            doc.beginChange()
+            doc.replace(first.translated(by: CGSize(width: w * 0.05, height: 0)))
+            doc.undo()
+            doc.redo()
+        }
+        doc.crop(to: CGRect(x: w * 0.1, y: h * 0.15, width: w * 0.8, height: h * 0.7))
+
+        // 1) ohne Hintergrund
+        guard let plain = doc.exportData() else { NSLog("Notchy-Selbsttest: Rendern fehlgeschlagen"); exit(2) }
+        try? plain.write(to: output)
+        print("schlicht: \(Int(doc.exportPixelSize.width))×\(Int(doc.exportPixelSize.height))")
+
+        // 2) verschönert: Verlauf, 16:9, Fensterrahmen, Neigung
+        var settings = BeautifySettings()
+        settings.background = .sunset
+        settings.aspect = .wide
+        settings.padding = 0.1
+        settings.corners = 14
+        settings.shadow = 0.6
+        settings.tilt = 8
+        settings.windowFrame = true
+        settings.exportScale = 1
+        doc.beautify = settings
+        let pretty = output.deletingPathExtension().appendingPathExtension("schoen.png")
+        try? doc.exportData()?.write(to: pretty)
+        print("schön: \(Int(doc.exportPixelSize.width))×\(Int(doc.exportPixelSize.height))")
+
+        // 3) JPEG, transparent → weiß hinterlegt
+        settings.background = .transparent
+        settings.tilt = 0
+        settings.exportFormat = .jpeg
+        settings.aspect = .square
+        doc.beautify = settings
+        let jpeg = output.deletingPathExtension().appendingPathExtension("quadrat.jpg")
+        try? doc.exportData()?.write(to: jpeg)
+        print("jpeg: \(Int(doc.exportPixelSize.width))×\(Int(doc.exportPixelSize.height))")
         exit(0)
     }
 }

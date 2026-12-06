@@ -20,24 +20,33 @@ final class EditorWindowController: NSObject, NSWindowDelegate {
 
     private init(document: EditorDocument) {
         window = NSWindow(contentRect: .zero,
-                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered,
                           defer: false)
         super.init()
         window.title = "Screenshot bearbeiten"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        // Leere Toolbar macht die Titelleiste so hoch wie unsere Kopfzeile (Fensterknöpfe mittig)
+        let toolbar = NSToolbar(identifier: "NotchyEditor")
+        toolbar.showsBaselineSeparator = false
+        window.toolbar = toolbar
+        window.toolbarStyle = .unified
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = NSColor(white: 0.11, alpha: 1)
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.contentView = NSHostingView(rootView: EditorView(document: document) { [weak self] in
             self?.window.performClose(nil)
         })
-        window.contentMinSize = NSSize(width: 760, height: 460)
+        window.contentMinSize = NSSize(width: 1060, height: 640)
 
-        // Bild in Punktgröße + Werkzeugleiste, höchstens 85 % des Bildschirms
+        // Bild in Punktgröße + Werkzeugleiste + Seitenleiste, höchstens 90 % des Bildschirms
         let visible = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
-        let imageSize = NSSize(width: CGFloat(document.image.width) / document.scale + 40,
-                               height: CGFloat(document.image.height) / document.scale + 120)
-        let size = NSSize(width: min(max(imageSize.width, 760), visible.width * 0.85),
-                          height: min(max(imageSize.height, 460), visible.height * 0.85))
+        let imageSize = NSSize(width: CGFloat(document.image.width) / document.scale + 272 + 80,
+                               height: CGFloat(document.image.height) / document.scale + 160)
+        let size = NSSize(width: min(max(imageSize.width, 1060), visible.width * 0.9),
+                          height: min(max(imageSize.height, 640), visible.height * 0.9))
         window.setContentSize(size)
         window.center()
     }
