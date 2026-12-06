@@ -39,5 +39,8 @@ enum TabRegistry {
         NotchTab(id: "convert", title: "Konvertieren", systemImage: "arrow.triangle.2.circlepath", acceptsFileDrops: true) {
             AnyView(ConvertTabView())
         },
+        NotchTab(id: "reminders", title: "Erinnerungen", systemImage: "checklist") {
+            AnyView(RemindersTabView())
+        },
     ]
 }

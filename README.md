@@ -17,7 +17,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Zwischenablage (50 Einträge, Text + Bilder, Suche, bleibt erhalten) | ✅ |
 | Screenshot + Editor (Pfeil, Rechteck, Stift, Text, Zuschneiden) | ✅ |
 | Dateikonvertierung (Bilder, Video → MP4, Audio → M4A/MP3) | ✅ |
-| Erinnerungen | geplant |
+| Erinnerungen (anzeigen, abhaken, neu anlegen) | ✅ |
 | Musik (Apple Music, Spotify, Tidal) | geplant |
 
 ## Bauen
@@ -100,6 +100,20 @@ Zielformate wählst du oben im Tab:
 Fehlt ein Werkzeug, ist das Format im Menü ausgegraut, mit Installationshinweis.
 Transparente Bilder werden für JPG auf Weiß gelegt.
 
+### Erinnerungen
+
+- Oben links die Liste wählen („Alle Listen“ oder eine einzelne). Neue Erinnerungen
+  landen in der gewählten Liste, bei „Alle Listen“ in deiner Standardliste.
+- Neue Erinnerung: Text eintippen, optional über 📅 ein Datum wählen (Heute, Morgen,
+  Nächste Woche), Enter.
+- Kreis anklicken = erledigt. Der Eintrag bleibt 2,5 s durchgestrichen stehen,
+  ein zweiter Klick nimmt das zurück.
+- Sortierung: Fällige zuerst (Überfälliges rot), dann nach Priorität, dann in
+  Anlage-Reihenfolge.
+- Rechtsklick: Erledigt, In Erinnerungen-App öffnen, Löschen. Löschen geht auch über
+  den Papierkorb beim Überfahren.
+- Änderungen aus der Erinnerungen-App oder vom iPhone erscheinen automatisch.
+
 ### Versteckte Testoptionen
 
 ```bash
@@ -115,7 +129,7 @@ build/Notchy.app/Contents/MacOS/Notchy -convertImageFormat webp --convert a.heic
 | --- | --- | --- |
 | Notch, Zwischenablage, Konvertierung | keine | – |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
-| Erinnerungen (geplant) | Erinnerungen (Vollzugriff) | Wird beim ersten Öffnen des Tabs abgefragt; sonst Datenschutz & Sicherheit → Erinnerungen |
+| Erinnerungen | Erinnerungen (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Erinnerungen → Notchy → „Vollzugriff“ |
 | Musik (geplant) | Automation für Music / Spotify / Tidal | Wird beim ersten Steuern abgefragt; sonst Datenschutz & Sicherheit → Automation → Notchy |
 
 Die Maus-Erkennung nutzt globale Maus-Monitore und braucht **keine**
@@ -167,6 +181,7 @@ Sources/Notchy/
     Screenshot/               # Aufnahme (screencapture) + Tab
       Editor/                 # Editor-Fenster, Markierungen, Export
     Convert/                  # Dateikonvertierung (Formate, Engine, Warteschlange, Tab)
+    Reminders/                # Erinnerungen über EventKit
 ```
 
 ### Neuen Tab hinzufügen
