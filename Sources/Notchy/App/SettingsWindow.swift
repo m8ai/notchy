@@ -26,6 +26,7 @@ struct SettingsView: View {
     @AppStorage(Settings.hoverDelayKey) private var hoverDelay: Double = 0.1
     @State private var confirmClear = false
     @AppStorage(Settings.tabOrderKey) private var tabOrder = ""
+    @State private var dropTargetID: String?
 
     var body: some View {
         Form {
@@ -105,11 +106,25 @@ struct SettingsView: View {
                         .help("Nach hinten")
                 }
                 .buttonStyle(.borderless)
-            }
-            .onMove { source, destination in
-                var reordered = tabs
-                reordered.move(fromOffsets: source, toOffset: destination)
-                tabOrder = TabRegistry.orderString(reordered)
+                .contentShape(Rectangle())
+                // Ziehen: eigene Kennung, damit fremder Text nicht als Tab gilt
+                .draggable(Self.dragPrefix + tab.id) {
+                    Label(tab.title, systemImage: tab.systemImage)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(.regularMaterial, in: Capsule())
+                }
+                .dropDestination(for: String.self) { items, _ in
+                    guard let item = items.first, item.hasPrefix(Self.dragPrefix) else { return false }
+                    return drop(id: String(item.dropFirst(Self.dragPrefix.count)), onto: tab.id)
+                } isTargeted: { targeted in
+                    if targeted {
+                        dropTargetID = tab.id
+                    } else if dropTargetID == tab.id {
+                        dropTargetID = nil
+                    }
+                }
+                .listRowBackground(dropTargetID == tab.id ? Color.accentColor.opacity(0.25) : nil)
             }
         } header: {
             Text("Reihenfolge der Tabs")
@@ -123,6 +138,21 @@ struct SettingsView: View {
             }
             .font(.caption)
         }
+    }
+
+    private static let dragPrefix = "notchy-tab:"
+
+    /// Gezogenen Tab an die Stelle des Ziel-Tabs setzen
+    private func drop(id: String, onto targetID: String) -> Bool {
+        dropTargetID = nil
+        var tabs = TabRegistry.ordered(tabOrder)
+        guard id != targetID,
+              let from = tabs.firstIndex(where: { $0.id == id }),
+              let to = tabs.firstIndex(where: { $0.id == targetID }) else { return false }
+        let tab = tabs.remove(at: from)
+        tabs.insert(tab, at: to)
+        withAnimation { tabOrder = TabRegistry.orderString(tabs) }
+        return true
     }
 
     private func move(from index: Int, to target: Int) {

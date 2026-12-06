@@ -125,7 +125,9 @@ Sources/Notchy/
   breiter und zeigt links ein Symbol, rechts einen kurzen Text. Genutzt vom Timer.
 - Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
 - **Tab-Reihenfolge:** `TabRegistry.ordered(_:)` sortiert nach `tabOrder` (kommagetrennte
-  IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu.
+  IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu. Ziehen in den
+  Einstellungen läuft über `.draggable`/`.dropDestination` (Text „notchy-tab:<id>“), weil
+  `.onMove` in einer gruppierten `Form` unter macOS nicht greift.
 - **Einstellungen:** oben Info-Bereich (Icon, „Notchy“, „Everything you need, right at the
   notch.“, Version + Build, eine Zeile Abstand, „© Alexander Mate“), dann Allgemein, Reihenfolge der Tabs, Zwischenablage.
 - **Kopfbereich zweizeilig** (`ExpandedNotchView`): Zeile 1 neben der Kamera zeigt links
@@ -155,7 +157,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 | Bereich | Inhalt | Technik | Stand |
 | --- | --- | --- | --- |
-| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen (mit Tab-Reihenfolge), Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️, Tab-Reihenfolge 🧪 Ansicht · ⚠️ Ziehen/Pfeile) |
+| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen (mit Tab-Reihenfolge), Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️, Tab-Reihenfolge: Pfeile ✅, Ziehen 🧪 per simuliertem Mauszug) |
 | Zwischenablage | 50 Einträge Text + Bilder, Suche, Klick kopiert, bleibt erhalten, Passwort-Manager ignoriert | Polling `changeCount` 0,5 s | ✅ |
 | Screenshot | Bereich/Fenster/Bildschirm, letzte 12 Aufnahmen | `/usr/sbin/screencapture` | ✅ |
 | Screenshot-Editor v2 | Auswählen/Verschieben, Pfeil, Linie, Rechteck, Ellipse, Stift, Textmarker, Text, Nummern, Weichzeichnen, Verpixeln, Zuschneiden, 9 Farben, S/M/L, Undo/Redo; Verschönern (Format, Hintergrund, Abstand, Ecken, Schatten, Neigung, Fensterrahmen); Export PNG/JPEG 1x/2x, Teilen, Bild ziehen | SwiftUI Canvas + ImageRenderer, CoreImage | 🧪 Export & Darstellung · ⚠️ Mausbedienung, Teilen, Bild ziehen |
@@ -213,6 +215,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `a1ad456` | Zweizeiliger Kopfbereich: Titel fett neben der Kamera, Tab-Leiste darunter; Notch 340 pt hoch |
 | `7626bfc` | Version 1.0, App-Icon, Info-Bereich und Tab-Reihenfolge in den Einstellungen |
 | `f5f0669` | Icon: großes schwarzes „N“ auf dem Verlauf; „© Alexander Mate“ in den Einstellungen |
+| _nächster_ | Tab-Reihenfolge: Ziehen repariert (draggable/dropDestination statt onMove) |
 
 ## 10. Offene Fragen an den Nutzer
 
