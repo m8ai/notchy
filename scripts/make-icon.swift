@@ -1,6 +1,6 @@
 // Zeichnet das App-Icon und legt Support/AppIcon.icns an.
 // Aufruf: scripts/make-icon.sh
-// Motiv: aufgeklappte schwarze Notch mit Tab-Leiste auf einem violett-blauen Verlauf.
+// Motiv: großes schwarzes „N“ auf einem violett-blauen Verlauf.
 import AppKit
 
 let size: CGFloat = 1024
@@ -45,55 +45,26 @@ let shine = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
                        colors: [color(0xFFFFFF, 0.18), color(0xFFFFFF, 0)] as CFArray, locations: [0, 1])!
 ctx.drawLinearGradient(shine, start: CGPoint(x: 0, y: body.minY), end: CGPoint(x: 0, y: body.midY), options: [])
 
-// Aufgeklappte Notch: hängt an der Oberkante, oben kleine „Ohren“, unten runde Ecken
-let notchW: CGFloat = 560, notchH: CGFloat = 330
-let left = body.midX - notchW / 2, right = body.midX + notchW / 2
-let top = body.minY, bottom = body.minY + notchH
-let ear: CGFloat = 34, corner: CGFloat = 92
-let notch = CGMutablePath()
-notch.move(to: CGPoint(x: left - ear, y: top))
-notch.addQuadCurve(to: CGPoint(x: left, y: top + ear), control: CGPoint(x: left, y: top))
-notch.addLine(to: CGPoint(x: left, y: bottom - corner))
-notch.addQuadCurve(to: CGPoint(x: left + corner, y: bottom), control: CGPoint(x: left, y: bottom))
-notch.addLine(to: CGPoint(x: right - corner, y: bottom))
-notch.addQuadCurve(to: CGPoint(x: right, y: bottom - corner), control: CGPoint(x: right, y: bottom))
-notch.addLine(to: CGPoint(x: right, y: top + ear))
-notch.addQuadCurve(to: CGPoint(x: right + ear, y: top), control: CGPoint(x: right, y: top))
-notch.closeSubpath()
-
-ctx.saveGState()
-ctx.setShadow(offset: CGSize(width: 0, height: 18), blur: 40, color: color(0x000000, 0.45))
-ctx.addPath(notch)
-ctx.setFillColor(color(0x000000))
-ctx.fillPath()
-ctx.restoreGState()
-
-// Tab-Leiste in der Notch: aktiver Tab als Kapsel, daneben Punkte
-let rowY = top + 200
-let pill = CGRect(x: body.midX - 175, y: rowY - 32, width: 150, height: 64)
-ctx.addPath(CGPath(roundedRect: pill, cornerWidth: 32, cornerHeight: 32, transform: nil))
-ctx.setFillColor(color(0xFFFFFF, 0.22))
-ctx.fillPath()
-ctx.addPath(CGPath(roundedRect: CGRect(x: pill.minX + 26, y: rowY - 14, width: 28, height: 28),
-                   cornerWidth: 8, cornerHeight: 8, transform: nil))
-ctx.addPath(CGPath(roundedRect: CGRect(x: pill.minX + 66, y: rowY - 7, width: 58, height: 14),
-                   cornerWidth: 7, cornerHeight: 7, transform: nil))
-ctx.setFillColor(color(0xFFFFFF))
-ctx.fillPath()
-for i in 0..<3 {
-    let x = body.midX + 20 + CGFloat(i) * 58
-    ctx.addEllipse(in: CGRect(x: x, y: rowY - 14, width: 28, height: 28))
+// Großes schwarzes „N“ (SF Pro Rounded, Black), optisch mittig
+let base = NSFont.systemFont(ofSize: 640, weight: .black)
+let font = NSFont(descriptor: base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor, size: 640) ?? base
+var glyph = CGGlyph(0)
+var letter: [UniChar] = Array("N".utf16)
+CTFontGetGlyphsForCharacters(font as CTFont, &letter, &glyph, 1)
+if let glyphPath = CTFontCreatePathForGlyph(font as CTFont, glyph, nil) {
+    let box = glyphPath.boundingBoxOfPath
+    // Glyph-Koordinaten zeigen nach oben → spiegeln und in die Mitte schieben
+    var transform = CGAffineTransform(translationX: body.midX - box.midX, y: body.midY + box.midY)
+        .scaledBy(x: 1, y: -1)
+    if let placed = glyphPath.copy(using: &transform) {
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: 0, height: 14), blur: 30, color: color(0x000000, 0.35))
+        ctx.addPath(placed)
+        ctx.setFillColor(color(0x000000))
+        ctx.fillPath()
+        ctx.restoreGState()
+    }
 }
-ctx.setFillColor(color(0xFFFFFF, 0.5))
-ctx.fillPath()
-
-// Kamera in der Notch
-ctx.addEllipse(in: CGRect(x: body.midX - 13, y: top + 58, width: 26, height: 26))
-ctx.setFillColor(color(0x1C2333))
-ctx.fillPath()
-ctx.addEllipse(in: CGRect(x: body.midX - 6, y: top + 65, width: 12, height: 12))
-ctx.setFillColor(color(0x2F3B57))
-ctx.fillPath()
 
 ctx.restoreGState()
 

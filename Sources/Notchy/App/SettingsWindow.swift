@@ -144,6 +144,10 @@ private struct AboutHeader: View {
         return "Version \(short)"
     }
 
+    private var copyright: String {
+        Bundle.main.object(forInfoDictionaryKey: "NSHumanReadableCopyright") as? String ?? "© Alexander Mate"
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             Image(nsImage: NSApp.applicationIconImage)
@@ -157,6 +161,10 @@ private struct AboutHeader: View {
                 Text(version)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+                Text(copyright)
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 12)
             }
             Spacer(minLength: 0)
         }

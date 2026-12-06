@@ -91,8 +91,8 @@ Notchy wieder normal starten (`open build/Notchy.app`).
 
 ```
 Package.swift                       # ein executableTarget „Notchy“
-Support/Info.plist                  # Version 1.0, LSUIElement, Icon, Usage-Texte (Erinnerungen, Apple Events)
-Support/AppIcon.icns                # App-Icon; neu zeichnen mit scripts/make-icon.sh (make-icon.swift)
+Support/Info.plist                  # Version 1.0, Copyright, LSUIElement, Icon, Usage-Texte (Erinnerungen, Apple Events)
+Support/AppIcon.icns                # App-Icon (großes schwarzes „N“ auf Violett-Blau-Verlauf); neu zeichnen mit scripts/make-icon.sh (make-icon.swift)
 scripts/build.sh                    # Build → .app-Bundle → Signatur → optional install/run
 Sources/Notchy/
   App/        main.swift (NSApplication, .accessory), AppDelegate (Start, unsichtbares
@@ -127,7 +127,7 @@ Sources/Notchy/
 - **Tab-Reihenfolge:** `TabRegistry.ordered(_:)` sortiert nach `tabOrder` (kommagetrennte
   IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu.
 - **Einstellungen:** oben Info-Bereich (Icon, „Notchy“, „Everything you need, right at the
-  notch.“, Version + Build), dann Allgemein, Reihenfolge der Tabs, Zwischenablage.
+  notch.“, Version + Build, eine Zeile Abstand, „© Alexander Mate“), dann Allgemein, Reihenfolge der Tabs, Zwischenablage.
 - **Kopfbereich zweizeilig** (`ExpandedNotchView`): Zeile 1 neben der Kamera zeigt links
   Symbol + Titel des aktiven Tabs (14 pt fett), rechts Anheften und Einstellungen.
   Zeile 2 unter der Kamera ist die Tab-Leiste (`TabBarButton`), zentriert; der aktive
@@ -212,6 +212,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `686473e` | Later-Tab (Links, Notizen, Ideen mit Tags), Tab-Symbole passen sich der Breite an |
 | `a1ad456` | Zweizeiliger Kopfbereich: Titel fett neben der Kamera, Tab-Leiste darunter; Notch 340 pt hoch |
 | `7626bfc` | Version 1.0, App-Icon, Info-Bereich und Tab-Reihenfolge in den Einstellungen |
+| _nächster_ | Icon: großes schwarzes „N“ auf dem Verlauf; „© Alexander Mate“ in den Einstellungen |
 
 ## 10. Offene Fragen an den Nutzer
 
