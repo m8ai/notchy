@@ -264,7 +264,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `715ddde` | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
 | `f77262a` | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
 | `94b1c28` | DMG zum Weitergeben: `scripts/make-dmg.sh`, Universal-Build, Installationshinweis |
-| _nächster_ | Vorstellungsvideo: `scripts/make-video.sh` (Aufnahme mit Beispieldaten, Titel, Untertitel, echter Datei-Drag) |
+| `e139cab` | Vorstellungsvideo: `scripts/make-video.sh` (Aufnahme mit Beispieldaten, Titel, Untertitel, echter Datei-Drag) |
 
 ## 10. Offene Fragen an den Nutzer
 
