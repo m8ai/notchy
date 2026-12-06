@@ -265,7 +265,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `f77262a` | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
 | `94b1c28` | DMG zum Weitergeben: `scripts/make-dmg.sh`, Universal-Build, Installationshinweis |
 | `e139cab` | Vorstellungsvideo: `scripts/make-video.sh` (Aufnahme mit Beispieldaten, Titel, Untertitel, echter Datei-Drag) |
-| _nächster_ | Live-Anzeige im zugeklappten Notch: 13 pt Abstand zum Rand (Symbol und Text gleich), Flügel 72 statt 62 pt |
+| `80c259a` | Live-Anzeige im zugeklappten Notch: 13 pt Abstand zum Rand (Symbol und Text gleich), Flügel 72 statt 62 pt |
 
 ## 10. Offene Fragen an den Nutzer
 
