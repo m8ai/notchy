@@ -1,5 +1,15 @@
 import AppKit
 import Combine
+import SwiftUI
+
+/// Live-Anzeige im zugeklappten Notch (z. B. laufender Timer): Symbol links, Text rechts.
+struct NotchActivity: Equatable {
+    var systemImage: String
+    var text: String
+    var tint: Color
+    /// Blinkt (z. B. abgelaufener Timer)
+    var isAlert = false
+}
 
 @MainActor
 final class NotchViewModel: ObservableObject {
@@ -10,8 +20,19 @@ final class NotchViewModel: ObservableObject {
     /// Während z. B. einer Screenshot-Auswahl soll Hover den Notch nicht öffnen.
     @Published var isHoverSuppressed = false
 
+    /// Live-Anzeige im zugeklappten Zustand; der Notch wird dafür etwas breiter.
+    @Published var activity: NotchActivity?
+
     /// Vom NotchController gesetzt
     var collapseHandler: (() -> Void)?
+    var expandHandler: (() -> Void)?
+
+    /// Notch aufklappen, einen Tab zeigen und offen halten (z. B. Timer abgelaufen).
+    func requestExpand(tabID: String) {
+        UserDefaults.standard.set(tabID, forKey: Settings.selectedTabKey)
+        isPinned = true
+        expandHandler?()
+    }
 
     /// Notch sofort zuklappen (löst auch das Anheften).
     func requestCollapse() {
@@ -29,8 +50,20 @@ final class NotchViewModel: ObservableObject {
         self.geometry = geometry
     }
 
+    /// Zusätzliche Breite je Seite für die Live-Anzeige (nur bei echter Notch; die Pille ist breit genug)
+    let activityWing: CGFloat = 62
+
+    /// Größe der zugeklappten Form, mit Live-Anzeige breiter
+    var collapsedShapeSize: CGSize {
+        var size = geometry.collapsedSize
+        if activity != nil && geometry.hasNotch {
+            size.width += 2 * activityWing
+        }
+        return size
+    }
+
     var currentSize: CGSize {
-        isExpanded ? expandedSize : geometry.collapsedSize
+        isExpanded ? expandedSize : collapsedShapeSize
     }
 
     var currentTopInset: CGFloat {
@@ -56,7 +89,7 @@ final class NotchViewModel: ObservableObject {
 
     /// Bereich, in dem die Maus das Aufklappen auslöst
     var collapsedHoverRect: CGRect {
-        screenRect(size: geometry.collapsedSize, topInset: geometry.collapsedTopInset)
+        screenRect(size: collapsedShapeSize, topInset: geometry.collapsedTopInset)
             .insetBy(dx: -8, dy: -4)
     }
 

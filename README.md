@@ -17,6 +17,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | File Tools (Konvertieren, Resize, Komprimieren, Text kopieren, PDF, AirDrop, ZIP) | ✅ |
 | Erinnerungen (anzeigen, abhaken, neu anlegen) | ✅ |
 | Musik (Apple Music, Spotify, Tidal) | ✅ |
+| Timer (mit Restzeit im zugeklappten Notch) | ✅ |
 
 ## Bauen
 
@@ -127,12 +128,25 @@ zusätzliche Programme.
   die App, die zuletzt abgespielt hat. Fortschritt, Cover und Album gibt es bei Tidal
   nicht, und Play/Pause zeigt ein neutrales ⏯ statt des genauen Zustands.
 
+### Timer
+
+- Dauer wählen: Schnellwahl (1–60 min), −/+ am Ring (je 1 Minute) oder eigene Zeit
+  eintippen, z. B. `7` (Minuten), `7:30`, `1:30:00`, `90s`, `1h`. Enter startet.
+- Optional eine Bezeichnung („Pizza“), sie erscheint beim Ablauf und in der Mitteilung.
+- Während der Timer läuft, wird der **zugeklappte Notch breiter** und zeigt links ⏱
+  und rechts die Restzeit (pausiert: ⏸).
+- Laufend: Pause/Weiter, +1 Min, Abbrechen.
+- Abgelaufen: Ton (ca. 30 s lang), Mitteilung, der Notch klappt auf und bleibt offen.
+  „Stopp“ beendet den Alarm, „+1 Min“ und „Nochmal“ starten neu.
+- Ein laufender Timer übersteht Ruhezustand und Neustart von Notchy.
+
 ### Versteckte Testoptionen
 
 ```bash
 open build/Notchy.app --args --pin-open                    # Notch angeheftet offen starten
 open build/Notchy.app --args --open-editor ~/Bild.png      # Bild direkt im Editor öffnen
 build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Editor-Export testen
+open build/Notchy.app --args --timer 10s                    # Timer starten
 open build/Notchy.app --args --pin-open -selectedTab filetools --stage a.jpg b.pdf   # Dateien ablegen
 build/Notchy.app/Contents/MacOS/Notchy -fileToolsConvertFormat heic --filetool convert a.png   # Aktion testen
 ```
@@ -142,6 +156,7 @@ build/Notchy.app/Contents/MacOS/Notchy -fileToolsConvertFormat heic --filetool c
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
 | Notch, Zwischenablage, File Tools | keine | – |
+| Timer | Mitteilungen (optional) | Wird beim ersten Start eines Timers abgefragt. Ohne Erlaubnis gibt es trotzdem Ton und den aufgeklappten Notch. |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
 | Erinnerungen | Erinnerungen (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Erinnerungen → Notchy → „Vollzugriff“ |
 | Musik: Apple Music, Spotify | Automation (Music bzw. Spotify) | Wird beim ersten Öffnen des Tabs abgefragt, während der Player läuft. Sonst: Datenschutz & Sicherheit → Automation → Notchy |
@@ -198,6 +213,7 @@ Sources/Notchy/
     FileTools/                # File Tools (Aktionen, Bild-/Dokument-Werkzeuge, Tab)
     Reminders/                # Erinnerungen über EventKit
     Music/                    # Musik-Steuerung (AppleScript, Medientasten)
+    Timer/                    # Countdown-Timer
 ```
 
 ### Neuen Tab hinzufügen
@@ -211,7 +227,8 @@ NotchTab(id: "beispiel", title: "Beispiel", systemImage: "star") {
 },
 ```
 
-Die Kopfzeile zeigt das Symbol automatisch an. Mit `acceptsFileDrops: true` öffnet
+Die Kopfzeile zeigt das Symbol automatisch an. Über `NotchViewModel.activity` kann ein
+Tab im zugeklappten Notch etwas anzeigen (Symbol + kurzer Text), wie der Timer. Mit `acceptsFileDrops: true` öffnet
 sich der Notch beim Darüberziehen von Dateien direkt mit diesem Tab. Die View bekommt das
 `NotchViewModel` als `@EnvironmentObject`, z. B. um den Notch mit
 `requestCollapse()` zuzuklappen. Der Inhaltsbereich ist etwa

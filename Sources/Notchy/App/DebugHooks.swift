@@ -4,6 +4,8 @@ import AppKit
 ///   --pin-open                     Notch angeheftet offen starten
 ///   --open-editor <bild.png>       Bild direkt im Screenshot-Editor öffnen
 ///   --editor-selftest <in> <out>   Markierungen zeichnen, zuschneiden, als PNG sichern, beenden
+///   --timer <dauer>                Timer starten, z. B. „8s“, „7:30“, „5“
+///   --parse-durations <a> <b> …    Eingaben wie „7:30“ auswerten, ausgeben, beenden
 ///   --stage <dateien …>            Dateien im File-Tools-Tab ablegen (ohne Aktion)
 ///   --filetool <aktion> <dateien …> File-Tools-Aktion ausführen, Ergebnis ausgeben, beenden
 ///                                  Aktionen: convert, resize, compress, copyText, makePDF, zip
@@ -17,6 +19,16 @@ enum DebugHooks {
         }
         if let i = args.firstIndex(of: "--editor-selftest"), i + 2 < args.count {
             editorSelfTest(input: URL(fileURLWithPath: args[i + 1]), output: URL(fileURLWithPath: args[i + 2]))
+        }
+        if let i = args.firstIndex(of: "--timer"), i + 1 < args.count, let seconds = TimerStore.parse(args[i + 1]) {
+            TimerStore.shared.duration = seconds
+            TimerStore.shared.start()
+        }
+        if let i = args.firstIndex(of: "--parse-durations") {
+            for text in args[(i + 1)...] {
+                print("\(text) → \(TimerStore.parse(text).map { "\($0) s" } ?? "ungültig")")
+            }
+            exit(0)
         }
         if let i = args.firstIndex(of: "--stage") {
             FileToolsModel.shared.add(args[(i + 1)...].filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) })

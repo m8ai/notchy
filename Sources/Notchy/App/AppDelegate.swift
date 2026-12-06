@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Versteckte Testoptionen: siehe DebugHooks.swift
         let startPinned = CommandLine.arguments.contains("--pin-open")
         notch = NotchController(startPinned: startPinned)
+        TimerStore.shared.notch = notch?.model // Restzeit im zugeklappten Notch, Alarm öffnet ihn
         statusItem = StatusItemController()
 
         DebugHooks.run()

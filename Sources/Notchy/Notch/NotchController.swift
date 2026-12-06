@@ -31,6 +31,7 @@ final class NotchController {
         panel.contentView = host
 
         model.collapseHandler = { [weak self] in self?.collapse() }
+        model.expandHandler = { [weak self] in self?.expand() }
 
         updatePanelFrame()
         panel.ignoresMouseEvents = true

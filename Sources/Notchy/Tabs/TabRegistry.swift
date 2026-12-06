@@ -45,5 +45,8 @@ enum TabRegistry {
         NotchTab(id: "music", title: "Musik", systemImage: "music.note") {
             AnyView(MusicTabView())
         },
+        NotchTab(id: TimerStore.tabID, title: "Timer", systemImage: "timer") {
+            AnyView(TimerTabView())
+        },
     ]
 }

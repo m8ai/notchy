@@ -8,6 +8,11 @@ struct NotchRootView: View {
         let size = model.currentSize
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
+                if !model.isExpanded, let activity = model.activity {
+                    CollapsedActivityView(activity: activity, geometry: model.geometry, wing: model.activityWing)
+                        .frame(width: size.width, height: size.height)
+                        .transition(.opacity)
+                }
                 if model.isExpanded {
                     ExpandedNotchView(model: model)
                         .frame(width: model.expandedSize.width, height: model.expandedSize.height)
@@ -27,6 +32,43 @@ struct NotchRootView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.36, dampingFraction: 0.8), value: model.isExpanded)
+        .animation(.spring(response: 0.36, dampingFraction: 0.8), value: model.activity != nil)
+    }
+}
+
+/// Inhalt des zugeklappten Notch bei aktiver Live-Anzeige: Symbol links, Text rechts der Kamera.
+struct CollapsedActivityView: View {
+    let activity: NotchActivity
+    let geometry: NotchGeometry
+    let wing: CGFloat
+    @State private var blink = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: activity.systemImage)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(activity.tint)
+                .frame(width: geometry.hasNotch ? wing - 14 : nil)
+            if geometry.hasNotch {
+                Spacer(minLength: geometry.notchWidth)
+            }
+            Text(activity.text)
+                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                .foregroundStyle(activity.tint)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: geometry.hasNotch ? wing - 10 : nil, alignment: .trailing)
+        }
+        .padding(.horizontal, geometry.hasNotch ? 6 : 10)
+        .opacity(activity.isAlert && blink ? 0.35 : 1)
+        .onAppear { startBlinking() }
+        .onChange(of: activity.isAlert) { _, _ in startBlinking() }
+    }
+
+    private func startBlinking() {
+        blink = false
+        guard activity.isAlert else { return }
+        withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { blink = true }
     }
 }
 
