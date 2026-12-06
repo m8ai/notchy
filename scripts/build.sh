@@ -6,6 +6,7 @@
 #   scripts/build.sh --install    # bauen und nach /Applications kopieren
 #   scripts/build.sh --install --run
 #   scripts/build.sh --debug      # Debug-Build statt Release
+#   scripts/build.sh --universal  # Apple Silicon + Intel (für die Weitergabe, siehe make-dmg.sh)
 #
 # Signatur: Gibt es im Schlüsselbund ein Code-Signing-Zertifikat namens
 # "Notchy Dev" (siehe README), wird damit signiert. Dann bleiben erteilte
@@ -19,12 +20,14 @@ cd "$(dirname "$0")/.."
 CONFIG=release
 INSTALL=0
 RUN=0
+ARCH_ARGS=()
 for arg in "$@"; do
     case "$arg" in
         --debug)   CONFIG=debug ;;
         --install) INSTALL=1 ;;
         --run)     RUN=1 ;;
-        -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --universal) ARCH_ARGS=(--arch arm64 --arch x86_64) ;;
+        -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Unbekannte Option: $arg" >&2; exit 1 ;;
     esac
 done
@@ -41,9 +44,9 @@ if [[ -z "${DEVELOPER_DIR:-}" ]] && [[ "$(xcode-select -p 2>/dev/null)" == *Comm
 fi
 [[ -n "${DEVELOPER_DIR:-}" ]] && echo "▸ Toolchain: $DEVELOPER_DIR"
 
-echo "▸ swift build -c $CONFIG"
-swift build -c "$CONFIG"
-BIN_DIR="$(swift build -c "$CONFIG" --show-bin-path)"
+echo "▸ swift build -c $CONFIG ${ARCH_ARGS[*]:-}"
+swift build -c "$CONFIG" ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"}
+BIN_DIR="$(swift build -c "$CONFIG" ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"} --show-bin-path)"
 
 APP="build/Notchy.app"
 echo "▸ Bundle $APP"

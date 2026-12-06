@@ -57,6 +57,7 @@ macht das automatisch.
 scripts/build.sh                 # baut build/Notchy.app (Release, signiert)
 scripts/build.sh --run           # bauen und neu starten
 scripts/build.sh --install --run # nach /Applications kopieren (für „Beim Login starten“)
+scripts/make-dmg.sh              # Universal-Build (arm64 + x86_64) → build/Notchy-<Version>.dmg
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build   # nur kompilieren
 ```
 
@@ -223,6 +224,11 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   - ⌘C kopiert im Editor immer das Bild, auch während man Text tippt.
 - **Mehrere Bildschirme:** Der Notch sitzt immer auf dem Bildschirm mit Notch, sonst auf
   dem Hauptbildschirm. Eine Auswahl dafür gibt es nicht.
+- **Weitergabe:** Das DMG ist mit dem eigenen Zertifikat „Notchy Dev“ signiert, aber nicht
+  notarisiert (keine Developer ID). Gatekeeper blockiert den ersten Start, Empfänger
+  brauchen „Dennoch öffnen“ (steht in `Installation.txt`). Die Intel-Variante ist gebaut,
+  aber auf keinem Intel-Mac getestet. Die versteckten Startoptionen sind auch im DMG-Build
+  enthalten (nur per Kommandozeile erreichbar).
 - **Kein globales Tastenkürzel** (z. B. für Screenshot oder Notch öffnen).
 - **„Beim Login starten“** funktioniert nur zuverlässig aus `/Applications`
   (`scripts/build.sh --install`).
@@ -251,6 +257,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `4da9397` | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
 | `715ddde` | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
 | `f77262a` | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
+| _nächster_ | DMG zum Weitergeben: `scripts/make-dmg.sh`, Universal-Build, Installationshinweis |
 
 ## 10. Offene Fragen an den Nutzer
 

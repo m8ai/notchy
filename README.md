@@ -42,6 +42,7 @@ Das erzeugt `build/Notchy.app`. Weitere Optionen:
 scripts/build.sh --run              # bauen und (neu) starten
 scripts/build.sh --install --run    # nach /Applications kopieren und starten
 scripts/build.sh --debug            # Debug-Build
+scripts/build.sh --universal        # Apple Silicon + Intel
 ```
 
 Nur kompilieren (ohne .app):
@@ -49,6 +50,22 @@ Nur kompilieren (ohne .app):
 ```bash
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build
 ```
+
+## Weitergeben (DMG)
+
+```bash
+scripts/make-dmg.sh
+```
+
+Baut Notchy für Apple Silicon und Intel und legt `build/Notchy-<Version>.dmg` an (etwa
+4 MB). Darin liegen die App, eine Verknüpfung zu „Programme“ und `Installation.txt`.
+
+Ohne kostenpflichtigen Apple-Developer-Account ist die App **nicht notarisiert**.
+Beim ersten Start blockiert macOS sie deshalb. Empfänger öffnen sie einmalig über
+Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“. So steht es auch in
+`Installation.txt`. Mit einer Developer ID ließe sich das DMG signieren und notarisieren
+(`codesign --options runtime`, `xcrun notarytool`, `xcrun stapler`). Dann entfällt der
+Schritt.
 
 ## Starten
 
@@ -307,6 +324,7 @@ Package.swift
 Support/Info.plist            # Bundle-Infos (Version, LSUIElement, Usage-Texte)
 Support/AppIcon.icns          # App-Icon (+ AppIcon-1024.png als Vorschau)
 scripts/build.sh              # baut build/Notchy.app
+scripts/make-dmg.sh           # baut build/Notchy-<Version>.dmg zum Weitergeben
 scripts/make-icon.sh          # zeichnet das Icon neu (make-icon.swift)
 Sources/Notchy/
   App/                        # Einstieg, Menüleiste, Einstellungen, Login-Item
