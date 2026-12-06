@@ -8,7 +8,7 @@ Ein schwarzer Bereich um die MacBook-Notch, der sich beim Überfahren mit der Ma
 aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 
 - Swift + SwiftUI, macOS 14+, keine Fremdbibliotheken
-- Kein Dock-Icon, nur ein Menüleisten-Symbol (Einstellungen, Beim Login starten, Beenden)
+- Kein Dock-Icon, nur ein Menüleisten-Symbol („N“ wie im App-Icon: Einstellungen, Beim Login starten, Beenden)
 - Auf Bildschirmen ohne Notch erscheint oben mittig eine schwarze Pille
 
 ## Stand
@@ -19,7 +19,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Zwischenablage (50 Einträge, Text + Bilder, Suche, bleibt erhalten) | ✅ |
 | Screenshot + Editor (Markieren, Weichzeichnen, Verschönern, Export) | ✅ |
 | Quick Tools (Dateien: Konvertieren, Resize, Komprimieren, Text kopieren, PDF, AirDrop, ZIP; Text/Links: Later, Kopieren, Öffnen, AirDrop) | ✅ Dateien · 🆕 Text/Links |
-| Kalender (nächste 7 Tage, Videocall beitreten, Ankündigung im Notch) | 🆕 |
+| Kalender (Monatsübersicht mit KW, nächste 7 Tage, Videocall beitreten, Ankündigung im Notch) | 🆕 |
 | Erinnerungen (anzeigen, abhaken, neu anlegen) | ✅ |
 | Musik (Apple Music, Spotify, Tidal) | ✅ |
 | Timer (mit Restzeit im zugeklappten Notch) | ✅ |
@@ -66,7 +66,7 @@ Bedienung:
 - Oben neben der Kamera steht der aktuelle Tab, darunter die Tab-Leiste zum Wechseln
 - 📌 oben rechts: bleibt offen, bis du es wieder löst
 - ⚙︎ oder Menüleisten-Symbol → Einstellungen (Login-Start, Verzögerung beim Aufklappen,
-  Reihenfolge der Tabs, Verlauf löschen). Die Reihenfolge lässt sich per Ziehen oder mit
+  Reihenfolge der Tabs, Kalender-Auswahl und -Ankündigung, Verlauf löschen). Die Reihenfolge lässt sich per Ziehen oder mit
   den Pfeilen ändern, „Zurücksetzen“ stellt die Standardreihenfolge wieder her.
 
 ### Screenshot
@@ -156,19 +156,23 @@ ziehen. Er klappt mit Quick Tools auf und bietet an:
 
 ### Kalender
 
-- Zeigt die Termine der nächsten 7 Tage, nach Tagen gruppiert (Heute, Morgen, …),
+- Links eine **Monatsübersicht** mit Kalenderwochen (ISO, Woche beginnt Montag). Heute
+  ist rot markiert, farbige Punkte zeigen Tage mit Terminen (je Kalender einer). ‹ › blättert,
+  „Heute“ springt zurück. Klick auf einen Tag zeigt rechts dessen Termine (auch vergangene),
+  nochmal klicken oder ✕ zeigt wieder die nächsten 7 Tage.
+- Rechts die Termine der nächsten 7 Tage, nach Tagen gruppiert (Heute, Morgen, …),
   ganztägige zuerst. Vorbei ist vorbei: beendete Termine verschwinden, abgelehnte
   Einladungen werden nicht gezeigt.
 - Laufende Termine sind hervorgehoben („jetzt · noch 20 Min“), bald beginnende zeigen
   „in 8 Min“.
 - **Beitreten:** Steht ein Link zu Zoom, Teams, Google Meet, Webex, FaceTime, Whereby
-  oder Jitsi in Ort, URL oder Notizen, erscheint ein Knopf „Beitreten“ (grün, wenn der
+  oder Jitsi in Ort, URL oder Notizen, erscheint ein Kamera-Knopf 📹 (grün, wenn der
   Termin gleich beginnt).
 - **Ankündigung im Notch:** 15 Minuten vor einem Termin wird der zugeklappte Notch breiter
   und zeigt „in 12 Min“ (bis 5 Minuten nach Beginn „jetzt“). Ein laufender Timer hat
-  Vorrang. Abschaltbar im Kalender-Menü oben links.
-- Klick auf einen Termin öffnet ihn in der Kalender-App. Über das Menü oben links lassen
-  sich einzelne Kalender ausblenden.
+  Vorrang. Abschaltbar in den Einstellungen.
+- Klick auf einen Termin öffnet ihn in der Kalender-App. **Welche Kalender** gezeigt
+  werden, stellst du in den Einstellungen unter „Kalender“ ein.
 - Notchy liest Termine nur, es ändert oder legt keine an.
 
 ### Erinnerungen

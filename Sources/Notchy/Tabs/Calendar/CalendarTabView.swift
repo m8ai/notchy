@@ -19,33 +19,85 @@ struct CalendarTabView: View {
 
     // MARK: Inhalt
 
+    @State private var displayedMonth = Date()
+    /// Gewählter Tag in der Monatsübersicht (nil = nächste 7 Tage)
+    @State private var selectedDay: Date?
+
     private var content: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                calendarMenu
-                Spacer(minLength: 4)
-                if let error = store.errorMessage {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                        .lineLimit(1)
-                } else {
-                    Text("Nächste \(CalendarStore.daysAhead) Tage")
-                        .foregroundStyle(.white.opacity(0.45))
+        HStack(alignment: .top, spacing: 14) {
+            MonthGrid(month: $displayedMonth, selectedDay: $selectedDay, revision: store.revision)
+                .frame(width: 236)
+
+            Rectangle()
+                .fill(Color.white.opacity(0.08))
+                .frame(width: 1)
+
+            VStack(spacing: 6) {
+                listHeader
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    if let day = selectedDay {
+                        dayList(day, now: context.date)
+                    } else {
+                        eventList(now: context.date)
+                    }
                 }
+            }
+        }
+    }
+
+    private var listHeader: some View {
+        HStack(spacing: 8) {
+            if let day = selectedDay {
+                Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                    .font(.system(size: 12, weight: .semibold))
                 Button {
-                    store.openCalendarApp()
+                    withAnimation(.easeOut(duration: 0.15)) { selectedDay = nil }
                 } label: {
-                    Image(systemName: "arrow.up.forward.app")
+                    Image(systemName: "xmark.circle.fill")
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.white.opacity(0.55))
-                .help("Kalender-App öffnen")
+                .foregroundStyle(.white.opacity(0.45))
+                .help("Zurück zu den nächsten \(CalendarStore.daysAhead) Tagen")
+            } else {
+                Text("Nächste \(CalendarStore.daysAhead) Tage")
+                    .font(.system(size: 12, weight: .semibold))
             }
-            .font(.system(size: 11))
+            Spacer(minLength: 4)
+            if let error = store.errorMessage {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .help(error)
+            }
+            Button {
+                store.openCalendarApp()
+            } label: {
+                Image(systemName: "arrow.up.forward.app")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.white.opacity(0.55))
+            .help("Kalender-App öffnen")
+        }
+        .font(.system(size: 11))
+        .frame(height: 20)
+    }
 
-            TimelineView(.periodic(from: .now, by: 30)) { context in
-                eventList(now: context.date)
+    @ViewBuilder
+    private func dayList(_ day: Date, now: Date) -> some View {
+        let start = Calendar.current.startOfDay(for: day)
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: start)!
+        let events = store.events(in: DateInterval(start: start, end: end))
+        if events.isEmpty {
+            emptyState("Keine Termine an diesem Tag")
+        } else {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(events) { event in
+                        EventRow(event: event, now: now)
+                            .opacity(event.end <= now ? 0.45 : 1)
+                    }
+                }
             }
+            .scrollIndicators(.never)
         }
     }
 
@@ -53,14 +105,7 @@ struct CalendarTabView: View {
     private func eventList(now: Date) -> some View {
         let days = groupedByDay(store.events.filter { $0.end > now }, now: now)
         if days.isEmpty {
-            VStack(spacing: 6) {
-                Image(systemName: "calendar")
-                    .font(.system(size: 22))
-                Text("Keine Termine in den nächsten \(CalendarStore.daysAhead) Tagen")
-                    .font(.system(size: 12))
-            }
-            .foregroundStyle(.white.opacity(0.4))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            emptyState("Keine Termine in den nächsten \(CalendarStore.daysAhead) Tagen")
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -76,6 +121,17 @@ struct CalendarTabView: View {
         }
     }
 
+    private func emptyState(_ text: String) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: "calendar")
+                .font(.system(size: 20))
+            Text(text)
+                .font(.system(size: 12))
+        }
+        .foregroundStyle(.white.opacity(0.4))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private func groupedByDay(_ events: [CalendarEvent], now: Date) -> [(day: Date, events: [CalendarEvent])] {
         let cal = Calendar.current
         let today = cal.startOfDay(for: now)
@@ -89,36 +145,6 @@ struct CalendarTabView: View {
             }
         }
         return result
-    }
-
-    private var calendarMenu: some View {
-        let hidden = store.hiddenCalendarIDs
-        let visibleCount = store.calendars.filter { !hidden.contains($0.id) }.count
-        return Menu {
-            ForEach(store.calendars) { calendar in
-                Toggle(isOn: Binding(get: { !hidden.contains(calendar.id) },
-                                     set: { store.setCalendar(calendar.id, visible: $0) })) {
-                    Text("\(calendar.title) (\(calendar.source))")
-                }
-            }
-            Divider()
-            Toggle("Termine im Notch ankündigen", isOn: Binding(
-                get: { UserDefaults.standard.bool(forKey: CalendarStore.liveActivityKey) },
-                set: {
-                    UserDefaults.standard.set($0, forKey: CalendarStore.liveActivityKey)
-                    store.updateActivity()
-                }))
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: "calendar")
-                Text(visibleCount == store.calendars.count ? "Alle Kalender" : "\(visibleCount) von \(store.calendars.count) Kalendern")
-                    .font(.system(size: 12, weight: .semibold))
-            }
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.visible)
-        .fixedSize()
-        .help("Kalender ein- und ausblenden")
     }
 
     // MARK: Berechtigung
@@ -156,6 +182,188 @@ struct CalendarTabView: View {
         }
         .foregroundStyle(.white.opacity(0.85))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: Monatsübersicht
+
+/// Monat mit Kalenderwochen (ISO 8601, Woche beginnt Montag), Punkten für Termine,
+/// heute markiert. Klick auf einen Tag zeigt dessen Termine.
+private struct MonthGrid: View {
+    @Binding var month: Date
+    @Binding var selectedDay: Date?
+    /// Ändert sich, wenn Termine neu geladen wurden
+    let revision: Int
+
+    static let calendar: Calendar = {
+        var cal = Calendar(identifier: .gregorian)
+        cal.firstWeekday = 2
+        cal.minimumDaysInFirstWeek = 4
+        cal.locale = Locale(identifier: "de_DE")
+        cal.timeZone = .current
+        return cal
+    }()
+
+    private let weekColumn: CGFloat = 24
+    private let cellHeight: CGFloat = 25
+
+    var body: some View {
+        let cal = Self.calendar
+        let monthStart = cal.dateInterval(of: .month, for: month)!.start
+        let gridStart = cal.dateInterval(of: .weekOfYear, for: monthStart)!.start
+        let days = (0..<42).map { cal.date(byAdding: .day, value: $0, to: gridStart)! }
+        let dots = dotColors(from: gridStart, to: cal.date(byAdding: .day, value: 42, to: gridStart)!)
+
+        VStack(spacing: 2) {
+            header(monthStart)
+
+            HStack(spacing: 0) {
+                Text("KW")
+                    .frame(width: weekColumn)
+                ForEach(weekdaySymbols, id: \.self) { symbol in
+                    Text(symbol).frame(maxWidth: .infinity)
+                }
+            }
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(.white.opacity(0.35))
+            .frame(height: 14)
+
+            ForEach(0..<6, id: \.self) { week in
+                HStack(spacing: 0) {
+                    Text("\(cal.component(.weekOfYear, from: days[week * 7]))")
+                        .font(.system(size: 9, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.3))
+                        .frame(width: weekColumn)
+                    ForEach(0..<7, id: \.self) { weekday in
+                        let day = days[week * 7 + weekday]
+                        DayCell(day: day,
+                                inMonth: cal.isDate(day, equalTo: monthStart, toGranularity: .month),
+                                isToday: cal.isDateInToday(day),
+                                isSelected: selectedDay.map { cal.isDate($0, inSameDayAs: day) } ?? false,
+                                isWeekend: weekday >= 5,
+                                dots: dots[day] ?? []) {
+                            withAnimation(.easeOut(duration: 0.15)) {
+                                if let selected = selectedDay, cal.isDate(selected, inSameDayAs: day) {
+                                    selectedDay = nil
+                                } else {
+                                    selectedDay = day
+                                    if !cal.isDate(day, equalTo: monthStart, toGranularity: .month) { month = day }
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: cellHeight)
+            }
+        }
+    }
+
+    private func header(_ monthStart: Date) -> some View {
+        HStack(spacing: 6) {
+            Text(monthStart.formatted(.dateTime.month(.wide).year()))
+                .font(.system(size: 12, weight: .semibold))
+            Spacer(minLength: 4)
+            Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
+                .help("Voriger Monat")
+            Button("Heute") {
+                withAnimation(.easeOut(duration: 0.15)) {
+                    month = Date()
+                    selectedDay = nil
+                }
+            }
+            .font(.system(size: 10, weight: .semibold))
+            .help("Zum aktuellen Monat")
+            Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
+                .help("Nächster Monat")
+        }
+        .buttonStyle(.plain)
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(.white.opacity(0.85))
+        .frame(height: 20)
+    }
+
+    private var weekdaySymbols: [String] {
+        // Mo … So
+        ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    }
+
+    private func shiftMonth(_ delta: Int) {
+        if let next = Self.calendar.date(byAdding: .month, value: delta, to: month) {
+            withAnimation(.easeOut(duration: 0.15)) { month = next }
+        }
+    }
+
+    /// Farben der Kalender mit Terminen je Tag (höchstens 3)
+    private func dotColors(from start: Date, to end: Date) -> [Date: [Color]] {
+        _ = revision
+        let cal = Self.calendar
+        var result: [Date: [Color]] = [:]
+        var calendarsPerDay: [Date: [String]] = [:]
+        for event in CalendarStore.shared.events(in: DateInterval(start: start, end: end)) {
+            var day = max(cal.startOfDay(for: event.start), start)
+            // Mehrtägige Termine auf jeden Tag verteilen (Ende ist exklusiv)
+            while day < event.end && day < end {
+                if !(calendarsPerDay[day] ?? []).contains(event.calendarTitle), (result[day]?.count ?? 0) < 3 {
+                    calendarsPerDay[day, default: []].append(event.calendarTitle)
+                    result[day, default: []].append(event.color)
+                }
+                day = cal.date(byAdding: .day, value: 1, to: day)!
+            }
+        }
+        return result
+    }
+}
+
+private struct DayCell: View {
+    let day: Date
+    let inMonth: Bool
+    let isToday: Bool
+    let isSelected: Bool
+    let isWeekend: Bool
+    let dots: [Color]
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 1) {
+                Text("\(MonthGrid.calendar.component(.day, from: day))")
+                    .font(.system(size: 11, weight: isToday ? .bold : .medium).monospacedDigit())
+                    .foregroundStyle(textColor)
+                    .frame(width: 20, height: 18)
+                    .background {
+                        if isToday {
+                            Circle().fill(Color.red)
+                        } else if isSelected {
+                            Circle().fill(Color.white.opacity(0.22))
+                        } else if hovering {
+                            Circle().fill(Color.white.opacity(0.1))
+                        }
+                    }
+                    .overlay {
+                        if isToday && isSelected {
+                            Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 1.5)
+                        }
+                    }
+                HStack(spacing: 2) {
+                    ForEach(Array(dots.enumerated()), id: \.offset) { _, color in
+                        Circle().fill(color).frame(width: 3.5, height: 3.5)
+                    }
+                }
+                .frame(height: 4)
+                .opacity(inMonth ? 1 : 0.4)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+
+    private var textColor: Color {
+        if isToday { return .white }
+        if !inMonth { return .white.opacity(0.25) }
+        return isWeekend ? .white.opacity(0.55) : .white.opacity(0.9)
     }
 }
 
@@ -202,7 +410,7 @@ private struct EventRow: View {
             Text(timeLabel)
                 .font(.system(size: 11, weight: isSoon || ongoing ? .semibold : .regular).monospacedDigit())
                 .foregroundStyle(ongoing || isSoon ? event.color : .white.opacity(0.6))
-                .frame(width: 60, alignment: .leading)
+                .frame(width: 54, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(event.title)
@@ -223,14 +431,13 @@ private struct EventRow: View {
                 Button {
                     CalendarStore.shared.join(event)
                 } label: {
-                    Label("Beitreten", systemImage: "video.fill")
+                    Image(systemName: "video.fill")
                         .font(.system(size: 11, weight: .semibold))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
+                        .frame(width: 34, height: 22)
                         .background(Capsule().fill(isSoon || ongoing ? Color.green.opacity(0.85) : Color.white.opacity(0.12)))
                 }
                 .buttonStyle(.plain)
-                .help(event.joinURL?.host() ?? "Videocall beitreten")
+                .help("Beitreten (\(event.joinURL?.host() ?? "Videocall"))")
             }
         }
         .padding(.horizontal, 8)

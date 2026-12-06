@@ -58,6 +58,9 @@ final class CalendarStore: ObservableObject {
     /// Termine der nächsten Tage, die noch nicht vorbei sind, nach Beginn sortiert
     @Published private(set) var events: [CalendarEvent] = []
     @Published var errorMessage: String?
+    /// Zählt bei jedem Laden hoch, damit die Monatsübersicht neu abfragt
+    @Published private(set) var revision = 0
+    private var demoEvents: [CalendarEvent] = []
 
     weak var notch: NotchViewModel?
     /// `--calendar-demo`: Beispieltermine, kein Zugriff auf den echten Kalender
@@ -154,6 +157,7 @@ final class CalendarStore: ObservableObject {
     // MARK: Laden
 
     func reload() {
+        revision += 1
         if isDemo {
             loadDemo()
             return
@@ -195,6 +199,23 @@ final class CalendarStore: ObservableObject {
         if dayA != dayB { return dayA < dayB }
         if a.isAllDay != b.isAllDay { return a.isAllDay }
         return a.start < b.start
+    }
+
+    /// Alle Termine (auch vergangene) der sichtbaren Kalender in einem Zeitraum,
+    /// z. B. für die Monatsübersicht oder einen gewählten Tag.
+    func events(in interval: DateInterval) -> [CalendarEvent] {
+        if isDemo {
+            return demoEvents.filter { $0.start < interval.end && $0.end > interval.start }.sorted(by: Self.order)
+        }
+        guard access == .granted else { return [] }
+        let hidden = hiddenCalendarIDs
+        let visible = store.calendars(for: .event).filter { !hidden.contains($0.calendarIdentifier) }
+        guard !visible.isEmpty else { return [] }
+        let predicate = store.predicateForEvents(withStart: interval.start, end: interval.end, calendars: visible)
+        return store.events(matching: predicate)
+            .filter { !Self.isDeclined($0) }
+            .map(Self.makeEvent)
+            .sorted(by: Self.order)
     }
 
     private static func isDeclined(_ event: EKEvent) -> Bool {
@@ -299,7 +320,7 @@ final class CalendarStore: ObservableObject {
                                  joinURL: join.flatMap(URL.init(string:)))
         }
         let soon = now.addingTimeInterval(8 * 60)
-        events = [
+        demoEvents = [
             event("Geburtstag Oma", family, today, minutes: 0, allDay: true),
             event("Design-Review", work, now.addingTimeInterval(-20 * 60), minutes: 50, location: "Raum 2"),
             event("Wochenplanung", work, soon, minutes: 30, join: "https://meet.google.com/abc-defg-hij"),
@@ -307,10 +328,16 @@ final class CalendarStore: ObservableObject {
             event("Laufen mit Tim", home, at(1, 7), minutes: 60),
             event("Kunden-Call", work, at(1, 14), minutes: 60, join: "https://zoom.us/j/123456789"),
             event("Elternabend", family, at(3, 19), minutes: 90, location: "Grundschule"),
+            event("Team-Frühstück", work, at(-2, 9), minutes: 60),
+            event("Steuerberater", home, at(-5, 11), minutes: 60),
+            event("Urlaub", family, at(12, 0), minutes: 0, allDay: true),
+            event("Jahresgespräch", work, at(15, 10), minutes: 60, join: "https://teams.microsoft.com/l/meetup-join/x"),
+            event("Konzert", home, at(20, 20), minutes: 120, location: "Stadthalle"),
         ]
         .compactMap { $0 }
-        .filter { $0.end > now }
         .sorted(by: Self.order)
+        let endOfWeek = cal.date(byAdding: .day, value: Self.daysAhead, to: today)!
+        events = demoEvents.filter { $0.end > now && $0.start < endOfWeek }
         updateActivity()
     }
 }

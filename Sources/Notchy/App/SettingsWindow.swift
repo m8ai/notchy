@@ -8,10 +8,15 @@ final class SettingsWindowController {
 
     func show() {
         if window == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+            let hosting = NSHostingController(rootView: SettingsView())
+            // Fenster bestimmt die Höhe, das Formular scrollt bei Bedarf (z. B. viele Kalender)
+            hosting.sizingOptions = [.minSize]
+            let w = NSWindow(contentViewController: hosting)
             w.title = "Notchy – Einstellungen"
-            w.styleMask = [.titled, .closable]
+            w.styleMask = [.titled, .closable, .resizable]
             w.isReleasedWhenClosed = false
+            let available = (NSScreen.main?.visibleFrame.height ?? 900) - 60
+            w.setContentSize(NSSize(width: 460, height: min(860, available)))
             w.center()
             window = w
         }
@@ -62,6 +67,8 @@ struct SettingsView: View {
 
             tabOrderSection
 
+            CalendarSettingsSection()
+
             Section("Zwischenablage") {
                 LabeledContent("Speicherort") {
                     Text(ClipboardStore.shared.directory.path)
@@ -81,8 +88,7 @@ struct SettingsView: View {
 
         }
         .formStyle(.grouped)
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(minWidth: 460, maxWidth: 460, minHeight: 360)
     }
 
     // MARK: Reihenfolge der Tabs
@@ -199,5 +205,77 @@ private struct AboutHeader: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
+    }
+}
+
+/// Kalender ein-/ausblenden und Ankündigung im Notch
+private struct CalendarSettingsSection: View {
+    @ObservedObject private var store = CalendarStore.shared
+    @AppStorage(CalendarStore.liveActivityKey) private var announce = true
+    @AppStorage(CalendarStore.hiddenCalendarsKey) private var hiddenRaw = ""
+
+    var body: some View {
+        Section {
+            Toggle("Termine im Notch ankündigen", isOn: $announce)
+                .onChange(of: announce) { _, _ in store.updateActivity() }
+            Text("15 Minuten vor einem Termin zeigt der zugeklappte Notch „in … Min“.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            switch store.access {
+            case .granted:
+                ForEach(groupedCalendars, id: \.source) { group in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(group.source)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        ForEach(group.calendars) { calendar in
+                            Toggle(isOn: Binding(
+                                get: { !hidden.contains(calendar.id) },
+                                set: { store.setCalendar(calendar.id, visible: $0) })) {
+                                HStack(spacing: 7) {
+                                    Circle().fill(calendar.color).frame(width: 9, height: 9)
+                                    Text(calendar.title)
+                                }
+                            }
+                            .toggleStyle(.checkbox)
+                        }
+                    }
+                }
+            case .notDetermined:
+                HStack {
+                    Text("Notchy hat noch keinen Zugriff auf den Kalender.")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Zugriff erlauben") { store.requestAccess() }
+                }
+            case .denied:
+                HStack {
+                    Text("Kein Zugriff auf den Kalender.")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Systemeinstellungen") { NSWorkspace.shared.open(CalendarStore.privacySettingsURL) }
+                }
+            }
+        } header: {
+            Text("Kalender")
+        }
+        .onAppear { store.refreshAccess() }
+    }
+
+    private var hidden: Set<String> {
+        Set(hiddenRaw.split(separator: ",").map(String.init))
+    }
+
+    private var groupedCalendars: [(source: String, calendars: [CalendarInfo])] {
+        var result: [(source: String, calendars: [CalendarInfo])] = []
+        for calendar in store.calendars {
+            if let index = result.firstIndex(where: { $0.source == calendar.source }) {
+                result[index].calendars.append(calendar)
+            } else {
+                result.append((calendar.source, [calendar]))
+            }
+        }
+        return result
     }
 }

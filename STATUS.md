@@ -132,8 +132,10 @@ Sources/Notchy/
   IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu. Ziehen in den
   Einstellungen läuft über `.draggable`/`.dropDestination` (Text „notchy-tab:<id>“), weil
   `.onMove` in einer gruppierten `Form` unter macOS nicht greift.
-- **Einstellungen:** oben Info-Bereich (Icon, „Notchy“, „Everything you need, right at the
-  notch.“, Version + Build, eine Zeile Abstand, „© Alexander Mate“), dann Allgemein, Reihenfolge der Tabs, Zwischenablage.
+- **Menüleisten-Symbol:** in `StatusItemController.menuBarImage()` gezeichnet: abgerundetes
+  Quadrat mit ausgespartem „N“ (SF Pro Rounded Black), Vorlagenbild.
+- **Einstellungen:** Fenster mit fester Höhe (max. 860 pt), Formular scrollt. Oben Info-Bereich (Icon, „Notchy“, „Everything you need, right at the
+  notch.“, Version + Build, eine Zeile Abstand, „© Alexander Mate“), dann Allgemein, Reihenfolge der Tabs, Kalender (Ankündigung, Kalender je Konto ein/aus), Zwischenablage.
 - **Kopfbereich zweizeilig** (`ExpandedNotchView`): Zeile 1 neben der Kamera zeigt links
   Symbol + Titel des aktiven Tabs (14 pt fett), rechts Anheften und Einstellungen.
   Zeile 2 unter der Kamera ist die Tab-Leiste (`TabBarButton`), zentriert; der aktive
@@ -167,7 +169,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | Screenshot | Bereich/Fenster/Bildschirm, letzte 12 Aufnahmen | `/usr/sbin/screencapture` | ✅ |
 | Screenshot-Editor v2 | Auswählen/Verschieben, Pfeil, Linie, Rechteck, Ellipse, Stift, Textmarker, Text, Nummern, Weichzeichnen, Verpixeln, Zuschneiden, 9 Farben, S/M/L, Undo/Redo; Verschönern (Format, Hintergrund, Abstand, Ecken, Schatten, Neigung, Fensterrahmen); Export PNG/JPEG 1x/2x, Teilen, Bild ziehen | SwiftUI Canvas + ImageRenderer, CoreImage | 🧪 Export & Darstellung · ⚠️ Mausbedienung, Teilen, Bild ziehen |
 | Quick Tools (früher File Tools; intern weiter `FileTools*`, ID `filetools`) | Dateien: Konvertieren (PNG/JPG/HEIC), Resize, Komprimieren (Bilder + PDF), Text kopieren (OCR), PDF erstellen, AirDrop, ZIP; Text/Links: In Later speichern, Kopieren, Im Browser öffnen, AirDrop | ImageIO, Vision, PDFKit, `ditto`, NSSharingService | Dateien ✅ · Text/Links 🧪 Ansicht · ⚠️ Ziehen von Text, Text-Aktionen |
-| Kalender | nächste 7 Tage, ganztägig/laufend/bald, Beitreten (Zoom, Teams, Meet, Webex, FaceTime …), Kalender ausblenden, Termin öffnen, Ankündigung im zugeklappten Notch 15 Min vorher | EventKit (nur lesen) | 🧪 Ansicht + Ankündigung mit Beispielterminen · ⚠️ echter Kalender, Berechtigung |
+| Kalender | Monatsübersicht mit KW (ISO) und Termin-Punkten, Tag wählen; nächste 7 Tage, ganztägig/laufend/bald, Beitreten-Knopf (Zoom, Teams, Meet, Webex, FaceTime …), Termin öffnen, Ankündigung im zugeklappten Notch 15 Min vorher; Kalender-Auswahl und Ankündigung an/aus in den Einstellungen | EventKit (nur lesen) | 🧪 Ansicht + Ankündigung mit Beispielterminen · ⚠️ echter Kalender, Berechtigung, Klicks |
 | Erinnerungen | Listen, offene Einträge, abhaken, neu (mit Datum), löschen | EventKit | ✅ |
 | Musik | Titel, Cover, Fortschritt, Zurück/Play/Weiter; Apple Music, Spotify, Tidal | AppleScript + verteilte Benachrichtigungen; Tidal: Fenstertitel + Medientasten | ⚠️ (nur Ansicht ohne Player 🧪) |
 | Timer | Schnellwahl, freie Eingabe, Pause, +1 Min, Alarm (Ton, Mitteilung, Notch klappt auf), Restzeit im zugeklappten Notch, übersteht Neustart | `Date`-basiert, UNUserNotificationCenter | 🧪 Ablauf & Live-Anzeige · ⚠️ Knöpfe, Mitteilung |
@@ -227,6 +229,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `f5f0669` | Icon: großes schwarzes „N“ auf dem Verlauf; „© Alexander Mate“ in den Einstellungen |
 | `b6224c5` | Tab-Reihenfolge: Ziehen repariert (draggable/dropDestination statt onMove) |
 | `2c72286` | File Tools heißt Quick Tools und nimmt Text/Links an (u. a. „In Later speichern“); Kalender-Tab mit Ankündigung im Notch |
+| _nächster_ | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
 
 ## 10. Offene Fragen an den Nutzer
 
