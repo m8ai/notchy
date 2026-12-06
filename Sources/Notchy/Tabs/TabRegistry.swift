@@ -13,7 +13,18 @@ struct NotchTab: Identifiable {
     let title: String
     /// SF-Symbol-Name für die Kopfzeile
     let systemImage: String
+    /// Tab nimmt Dateien an: Zieht man Dateien auf den Notch, öffnet er sich mit diesem Tab.
+    var acceptsFileDrops = false
     let content: @MainActor () -> AnyView
+
+    init(id: String, title: String, systemImage: String, acceptsFileDrops: Bool = false,
+         content: @escaping @MainActor () -> AnyView) {
+        self.id = id
+        self.title = title
+        self.systemImage = systemImage
+        self.acceptsFileDrops = acceptsFileDrops
+        self.content = content
+    }
 }
 
 @MainActor
@@ -24,6 +35,9 @@ enum TabRegistry {
         },
         NotchTab(id: "screenshot", title: "Screenshot", systemImage: "camera.viewfinder") {
             AnyView(ScreenshotTabView())
+        },
+        NotchTab(id: "convert", title: "Konvertieren", systemImage: "arrow.triangle.2.circlepath", acceptsFileDrops: true) {
+            AnyView(ConvertTabView())
         },
     ]
 }

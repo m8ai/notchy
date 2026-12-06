@@ -6,6 +6,8 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 - Swift + SwiftUI, macOS 14+, keine Fremdbibliotheken
 - Kein Dock-Icon, nur ein Menüleisten-Symbol (Einstellungen, Beim Login starten, Beenden)
 - Auf Bildschirmen ohne Notch erscheint oben mittig eine schwarze Pille
+- Optional: `ffmpeg` und `cwebp` (Homebrew) für MP3, WebP und exotische Videoformate.
+  macOS kann diese Formate selbst nicht schreiben bzw. lesen.
 
 ## Stand
 
@@ -14,7 +16,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Notch-Fenster (Auf-/Zuklappen, Pille ohne Notch, Anheften) | ✅ |
 | Zwischenablage (50 Einträge, Text + Bilder, Suche, bleibt erhalten) | ✅ |
 | Screenshot + Editor (Pfeil, Rechteck, Stift, Text, Zuschneiden) | ✅ |
-| Dateikonvertierung | geplant |
+| Dateikonvertierung (Bilder, Video → MP4, Audio → M4A/MP3) | ✅ |
 | Erinnerungen | geplant |
 | Musik (Apple Music, Spotify, Tidal) | geplant |
 
@@ -74,19 +76,44 @@ Bedienung:
 3. Unter „Zuletzt“ stehen die letzten 12 Original-Aufnahmen. Klick öffnet sie erneut
    im Editor, Rechtsklick bietet Kopieren, Im Finder zeigen und Löschen.
 
+### Dateikonvertierung
+
+1. Datei(en) oder einen Ordner auf den Notch ziehen. Er klappt auf und springt in den
+   Tab „Konvertieren“. Alternativ „Dateien auswählen …“ im Tab.
+2. Die Umwandlung startet sofort. Das Ergebnis landet **neben dem Original**, oder in
+   „Downloads“, wenn der Ordner schreibgeschützt ist. Nichts wird überschrieben, bei
+   gleichem Namen wird „(konvertiert)“ angehängt.
+3. Klick auf eine fertige Zeile zeigt die Datei im Finder. Du kannst sie auch direkt
+   aus der Liste herausziehen.
+
+Zielformate wählst du oben im Tab:
+
+| Eingang | Ziel | Womit |
+| --- | --- | --- |
+| Bilder (PNG, JPG, HEIC, WebP, TIFF, GIF …) | PNG, JPG, HEIC | macOS (ImageIO) |
+| | WebP | `cwebp` → `brew install webp` |
+| Video (MOV, MP4, M4V …) | MP4 (H.264/HEVC + AAC) | macOS (AVFoundation) |
+| Video (MKV, WebM, AVI …) | MP4 | `ffmpeg` → `brew install ffmpeg` |
+| Audio (WAV, AIFF, FLAC, MP3, M4A …) | M4A (AAC) | macOS (AVFoundation) |
+| | MP3 | `ffmpeg` → `brew install ffmpeg` |
+
+Fehlt ein Werkzeug, ist das Format im Menü ausgegraut, mit Installationshinweis.
+Transparente Bilder werden für JPG auf Weiß gelegt.
+
 ### Versteckte Testoptionen
 
 ```bash
 open build/Notchy.app --args --pin-open                    # Notch angeheftet offen starten
 open build/Notchy.app --args --open-editor ~/Bild.png      # Bild direkt im Editor öffnen
 build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Editor-Export testen
+build/Notchy.app/Contents/MacOS/Notchy -convertImageFormat webp --convert a.heic b.wav   # Konvertierung testen
 ```
 
 ## Berechtigungen
 
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
-| Notch, Zwischenablage | keine | – |
+| Notch, Zwischenablage, Konvertierung | keine | – |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
 | Erinnerungen (geplant) | Erinnerungen (Vollzugriff) | Wird beim ersten Öffnen des Tabs abgefragt; sonst Datenschutz & Sicherheit → Erinnerungen |
 | Musik (geplant) | Automation für Music / Spotify / Tidal | Wird beim ersten Steuern abgefragt; sonst Datenschutz & Sicherheit → Automation → Notchy |
@@ -139,6 +166,7 @@ Sources/Notchy/
     Clipboard/                # Zwischenablage-Tab
     Screenshot/               # Aufnahme (screencapture) + Tab
       Editor/                 # Editor-Fenster, Markierungen, Export
+    Convert/                  # Dateikonvertierung (Formate, Engine, Warteschlange, Tab)
 ```
 
 ### Neuen Tab hinzufügen
@@ -152,7 +180,8 @@ NotchTab(id: "beispiel", title: "Beispiel", systemImage: "star") {
 },
 ```
 
-Die Kopfzeile zeigt das Symbol automatisch an. Die View bekommt das
+Die Kopfzeile zeigt das Symbol automatisch an. Mit `acceptsFileDrops: true` öffnet
+sich der Notch beim Darüberziehen von Dateien direkt mit diesem Tab. Die View bekommt das
 `NotchViewModel` als `@EnvironmentObject`, z. B. um den Notch mit
 `requestCollapse()` zuzuklappen. Der Inhaltsbereich ist etwa
 550 × 250 pt groß.

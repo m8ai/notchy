@@ -15,6 +15,9 @@ final class NotchController {
     private var openTask: DispatchWorkItem?
     private var closeTask: DispatchWorkItem?
     private var pollTimer: Timer?
+    private var dragTimer: Timer?
+    /// Stand des Drag-Pasteboards beim letzten Mausklick – ändert er sich danach, läuft ein neues Ziehen.
+    private var dragBaseline = NSPasteboard(name: .drag).changeCount
     private var screenObserver: NSObjectProtocol?
 
     private let closeDelay: TimeInterval = 0.25
@@ -34,6 +37,7 @@ final class NotchController {
         panel.orderFrontRegardless()
 
         installMonitors()
+        startDragWatch()
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil, queue: .main
@@ -53,6 +57,9 @@ final class NotchController {
         openTask?.cancel()
         openTask = nil
         guard !model.isExpanded else { return }
+        if isFileDragActive, let tab = TabRegistry.all.first(where: \.acceptsFileDrops) {
+            UserDefaults.standard.set(tab.id, forKey: Settings.selectedTabKey)
+        }
         model.isExpanded = true
         panel.ignoresMouseEvents = false
         panel.orderFrontRegardless()
@@ -89,6 +96,37 @@ final class NotchController {
         }) {
             monitors.append(local)
         }
+        if let down = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.dragBaseline = NSPasteboard(name: .drag).changeCount }
+        }) {
+            monitors.append(down)
+        }
+    }
+
+    // MARK: Dateien ziehen
+
+    private var isFileDragActive: Bool {
+        guard NSEvent.pressedMouseButtons & 1 != 0 else { return false }
+        let pb = NSPasteboard(name: .drag)
+        return pb.changeCount != dragBaseline && (pb.types?.contains(.fileURL) ?? false)
+    }
+
+    /// Während eines Drag-Vorgangs liefert macOS nicht immer Maus-Events an globale Monitore.
+    /// Deshalb prüft ein leichter Timer, ob gerade eine Datei auf den Notch gezogen wird.
+    private func startDragWatch() {
+        let timer = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkFileDrag() }
+        }
+        timer.tolerance = 0.05
+        RunLoop.main.add(timer, forMode: .common)
+        dragTimer = timer
+    }
+
+    private func checkFileDrag() {
+        guard !model.isExpanded, !model.isHoverSuppressed, NSEvent.pressedMouseButtons & 1 != 0 else { return }
+        guard model.collapsedHoverRect.insetBy(dx: -20, dy: -12).contains(NSEvent.mouseLocation),
+              isFileDragActive else { return }
+        expand()
     }
 
     private func startPolling() {

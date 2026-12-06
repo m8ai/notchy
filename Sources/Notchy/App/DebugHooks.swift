@@ -4,6 +4,8 @@ import AppKit
 ///   --pin-open                     Notch angeheftet offen starten
 ///   --open-editor <bild.png>       Bild direkt im Screenshot-Editor öffnen
 ///   --editor-selftest <in> <out>   Markierungen zeichnen, zuschneiden, als PNG sichern, beenden
+///   --convert <dateien …>          Dateien konvertieren, Ergebnis ausgeben, beenden
+///                                  (Zielformate z. B. mit `-convertImageFormat webp -convertAudioFormat mp3`)
 @MainActor
 enum DebugHooks {
     static func run() {
@@ -13,6 +15,27 @@ enum DebugHooks {
         }
         if let i = args.firstIndex(of: "--editor-selftest"), i + 2 < args.count {
             editorSelfTest(input: URL(fileURLWithPath: args[i + 1]), output: URL(fileURLWithPath: args[i + 2]))
+        }
+        if let i = args.firstIndex(of: "--convert") {
+            convertTest(args[(i + 1)...].filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) })
+        }
+    }
+
+    private static func convertTest(_ urls: [URL]) {
+        let queue = ConversionQueue.shared
+        queue.add(urls)
+        Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                guard queue.jobs.allSatisfy(\.isFinished) else { return }
+                for job in queue.jobs {
+                    switch job.status {
+                    case let .done(url): print("OK    \(job.input.lastPathComponent) → \(url.lastPathComponent)")
+                    case let .failed(message): print("FEHLER \(job.input.lastPathComponent): \(message)")
+                    default: break
+                    }
+                }
+                exit(0)
+            }
         }
     }
 
