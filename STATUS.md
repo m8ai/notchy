@@ -236,7 +236,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `b6224c5` | Tab-Reihenfolge: Ziehen repariert (draggable/dropDestination statt onMove) |
 | `2c72286` | File Tools heißt Quick Tools und nimmt Text/Links an (u. a. „In Later speichern“); Kalender-Tab mit Ankündigung im Notch |
 | `d3f21fb` | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
-| _nächster_ | Tabs in den Einstellungen ein- und ausschalten |
+| `a5c8c3a` | Tabs in den Einstellungen ein- und ausschalten |
 
 ## 10. Offene Fragen an den Nutzer
 
