@@ -13,7 +13,7 @@ schwarze Pille. Kein Dock-Icon, nur ein Menüleisten-Symbol (Einstellungen, Beim
 starten, Beenden).
 
 Tabs (Reihenfolge in der Kopfzeile): **Zwischenablage · Screenshot · File Tools ·
-Erinnerungen · Musik · Timer**
+Erinnerungen · Musik · Timer · Later**
 
 ## 2. Absprachen mit dem Nutzer
 
@@ -65,13 +65,16 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | Option | Zweck |
 | --- | --- |
 | `--pin-open` | Notch angeheftet offen starten (für Screenshots der Oberfläche) |
-| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools`, `reminders`, `music`, `timer` |
+| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools`, `reminders`, `music`, `timer`, `later` |
 | `--open-editor <bild>` | Bild direkt im Screenshot-Editor öffnen |
 | `--editor-selftest <ein> <aus>` | alle Markierungen + 3 Exporte (schlicht, verschönert, JPEG), dann beenden |
 | `--stage <dateien …>` | Dateien im File-Tools-Tab ablegen |
 | `--filetool <aktion> <dateien …>` | File-Tools-Aktion ausführen, Ergebnis ausgeben, beenden |
 | `--timer <dauer>` | Timer starten (`8s`, `7:30`, `5`) |
 | `--parse-durations <a> <b> …` | Zeit-Eingaben auswerten, ausgeben, beenden |
+| `--later-demo` | Later mit Beispieldaten, speichert nichts (echte Einträge bleiben unberührt) |
+| `--later-parse <a> <b> …` | Later-Schnelleingaben auswerten (Text, Tags, Link), ausgeben, beenden |
+| `--later-add <eingabe>` | im Demo-Speicher merken, Seitentitel laden, ausgeben, beenden |
 
 Bewährter Ablauf, um die Oberfläche zu prüfen:
 `open build/Notchy.app --args --pin-open -selectedTab timer` → `screencapture -x` → Bild
@@ -108,8 +111,9 @@ Sources/Notchy/
   Das braucht **keine** Bedienungshilfen-Berechtigung. Aufgeklappt prüft zusätzlich ein
   Timer (0,1 s), ob die Maus den Bereich verlässt. Danach wird nach 0,25 s zugeklappt.
   Aufklapp-Verzögerung einstellbar (Standard 0,1 s).
-- Beim Ziehen einer Datei auf den Notch prüft ein Timer (0,15 s) das Drag-Pasteboard.
-  Der Notch öffnet sich dann mit dem ersten Tab, der `acceptsFileDrops` hat (File Tools).
+- Beim Ziehen auf den Notch prüft ein Timer (0,15 s) das Drag-Pasteboard. Bei Dateien
+  öffnet sich der Notch mit dem ersten Tab, der `acceptsFileDrops` hat (File Tools), bei
+  Links oder Text mit dem ersten, der `acceptsLinkDrops` hat (Later).
 - `NotchViewModel`:
   - `requestCollapse()` / `requestExpand(tabID:)`: Tabs können den Notch zu- oder aufklappen.
   - `isHoverSuppressed`: kein Aufklappen per Hover, z. B. während der Screenshot-Auswahl.
@@ -120,13 +124,14 @@ Sources/Notchy/
 
 **Neuen Tab hinzufügen:** Ordner `Sources/Notchy/Tabs/<Name>/` mit SwiftUI-View, dann
 einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles Design
-(weiße Schrift, `Color.white.opacity(…)`-Flächen). ⚠️ Die Kopfzeile ist voll, siehe 8.
+(weiße Schrift, `Color.white.opacity(…)`-Flächen). ⚠️ Die Kopfzeile ist fast voll, siehe 8.
 
 **Datenablage**
 
 | Was | Wo |
 | --- | --- |
 | Zwischenablage-Verlauf | `~/Library/Application Support/Notchy/Clipboard/` (`history.json` + `Images/*.png`) |
+| Later-Einträge | `~/Library/Application Support/Notchy/Later/items.json` |
 | Screenshot-Originale (letzte 12) | `~/Library/Application Support/Notchy/Screenshots/` |
 | Editor-Exporte zum Ziehen/Teilen | `$TMPDIR/Notchy-Export/` |
 | Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory` |
@@ -146,6 +151,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | Erinnerungen | Listen, offene Einträge, abhaken, neu (mit Datum), löschen | EventKit | ✅ |
 | Musik | Titel, Cover, Fortschritt, Zurück/Play/Weiter; Apple Music, Spotify, Tidal | AppleScript + verteilte Benachrichtigungen; Tidal: Fenstertitel + Medientasten | ⚠️ (nur Ansicht ohne Player 🧪) |
 | Timer | Schnellwahl, freie Eingabe, Pause, +1 Min, Alarm (Ton, Mitteilung, Notch klappt auf), Restzeit im zugeklappten Notch, übersteht Neustart | `Date`-basiert, UNUserNotificationCenter | 🧪 Ablauf & Live-Anzeige · ⚠️ Knöpfe, Mitteilung |
+| Later | Links/Notizen/Ideen merken, `#tags` in der Eingabe, Art automatisch, Seitentitel laden, Suche, Tag- und Art-Filter, Bearbeiten, Löschen mit Rückgängig, Links/Text auf den Notch ziehen | JSON-Datei, NSDataDetector, LinkPresentation | 🧪 Eingabe-Auswertung, Titel laden, Ansicht · ⚠️ Mausbedienung, Bearbeiten, Ziehen |
 
 ## 7. Berechtigungen
 
@@ -159,9 +165,12 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 ## 8. Bekannte Einschränkungen und offene Punkte
 
-- **Kopfzeile voll:** Links der Notch ist Platz für etwa 6 Tab-Symbole (je 28 pt), aktuell
-  sind es 6. Für einen 7. Tab muss die Tab-Leiste umgebaut werden, z. B. Tabs auf beide
-  Seiten verteilen, schmalere Symbole oder ein „Mehr“-Menü.
+- **Kopfzeile fast voll:** Links der Notch sind 170 pt Platz. Die Tab-Symbole werden
+  automatisch schmaler (28 pt → mindestens 20 pt), bei 7 Tabs sind es 23 pt. Ab etwa
+  9 Tabs reicht das nicht mehr; dann Tabs auf beide Seiten verteilen oder ein
+  „Mehr“-Menü (offene Frage 4).
+- **Later:** Ziehen von Text öffnet den Notch mit Later, auch wenn man nur zufällig
+  markierten Text über den Notch zieht. Kein Export, keine Erinnerung an gemerkte Links.
 - **Tidal:** Das Titelformat im Fenstertitel („Titel - Interpret“) ist eine Annahme und
   ungeprüft. Medientasten gehen an die App, die zuletzt abgespielt hat. Für Tidal gibt es
   kein Cover, kein Album und keinen Fortschritt.
@@ -189,6 +198,8 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `4cc0355` | Konvertieren-Tab wird zu „File Tools“ (Audio/Video, WebP-Ausgabe, ffmpeg entfernt) |
 | `76208ec` | Timer-Tab mit Live-Anzeige im Notch |
 | `a3763a4` | Screenshot-Editor ausgebaut (Werkzeuge, Verschönern, Export) |
+| `7a42b3a`, `aa322db` | STATUS.md und CLAUDE.md, Zielgerät eingetragen |
+| _nächster_ | Later-Tab (Links, Notizen, Ideen mit Tags), Tab-Symbole passen sich der Breite an |
 
 ## 10. Offene Fragen an den Nutzer
 

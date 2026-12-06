@@ -58,8 +58,17 @@ final class NotchController {
         openTask?.cancel()
         openTask = nil
         guard !model.isExpanded else { return }
-        if isFileDragActive, let tab = TabRegistry.all.first(where: \.acceptsFileDrops) {
-            UserDefaults.standard.set(tab.id, forKey: Settings.selectedTabKey)
+        switch activeDrag {
+        case .files:
+            if let tab = TabRegistry.all.first(where: \.acceptsFileDrops) {
+                UserDefaults.standard.set(tab.id, forKey: Settings.selectedTabKey)
+            }
+        case .linkOrText:
+            if let tab = TabRegistry.all.first(where: \.acceptsLinkDrops) {
+                UserDefaults.standard.set(tab.id, forKey: Settings.selectedTabKey)
+            }
+        case nil:
+            break
         }
         model.isExpanded = true
         panel.ignoresMouseEvents = false
@@ -106,14 +115,20 @@ final class NotchController {
 
     // MARK: Dateien ziehen
 
-    private var isFileDragActive: Bool {
-        guard NSEvent.pressedMouseButtons & 1 != 0 else { return false }
+    private enum DragKind { case files, linkOrText }
+
+    /// Was gerade gezogen wird: Dateien (→ File Tools) oder Links/Text (→ Later)
+    private var activeDrag: DragKind? {
+        guard NSEvent.pressedMouseButtons & 1 != 0 else { return nil }
         let pb = NSPasteboard(name: .drag)
-        return pb.changeCount != dragBaseline && (pb.types?.contains(.fileURL) ?? false)
+        guard pb.changeCount != dragBaseline, let types = pb.types else { return nil }
+        if types.contains(.fileURL) { return .files }
+        if types.contains(.URL) || types.contains(.string) { return .linkOrText }
+        return nil
     }
 
     /// Während eines Drag-Vorgangs liefert macOS nicht immer Maus-Events an globale Monitore.
-    /// Deshalb prüft ein leichter Timer, ob gerade eine Datei auf den Notch gezogen wird.
+    /// Deshalb prüft ein leichter Timer, ob gerade eine Datei, ein Link oder Text auf den Notch gezogen wird.
     private func startDragWatch() {
         let timer = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkFileDrag() }
@@ -126,7 +141,7 @@ final class NotchController {
     private func checkFileDrag() {
         guard !model.isExpanded, !model.isHoverSuppressed, NSEvent.pressedMouseButtons & 1 != 0 else { return }
         guard model.collapsedHoverRect.insetBy(dx: -20, dy: -12).contains(NSEvent.mouseLocation),
-              isFileDragActive else { return }
+              activeDrag != nil else { return }
         expand()
     }
 

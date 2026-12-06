@@ -14,6 +14,6 @@ Kurzfassung der wichtigsten Regeln:
 - Keine echten Daten des Nutzers zum Testen anfassen. Stattdessen die versteckten
   Startoptionen aus `Sources/Notchy/App/DebugHooks.swift` nutzen und danach aufräumen.
 - Neue Tabs: Ordner unter `Sources/Notchy/Tabs/<Name>/` + Eintrag in `TabRegistry.all`.
-  Achtung, die Kopfzeile ist voll (STATUS.md, Abschnitt 8).
+  Achtung, die Kopfzeile ist fast voll (STATUS.md, Abschnitt 8).
 - Neue Berechtigungen: Usage-Text in `Support/Info.plist` + Tabelle in README und STATUS.md.
 - **STATUS.md bei jedem Schritt aktualisieren:** Teststand, Verlauf, offene Punkte.

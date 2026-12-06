@@ -15,14 +15,17 @@ struct NotchTab: Identifiable {
     let systemImage: String
     /// Tab nimmt Dateien an: Zieht man Dateien auf den Notch, öffnet er sich mit diesem Tab.
     var acceptsFileDrops = false
+    /// Tab nimmt Links und Text an (aus dem Browser oder einer anderen App gezogen).
+    var acceptsLinkDrops = false
     let content: @MainActor () -> AnyView
 
     init(id: String, title: String, systemImage: String, acceptsFileDrops: Bool = false,
-         content: @escaping @MainActor () -> AnyView) {
+         acceptsLinkDrops: Bool = false, content: @escaping @MainActor () -> AnyView) {
         self.id = id
         self.title = title
         self.systemImage = systemImage
         self.acceptsFileDrops = acceptsFileDrops
+        self.acceptsLinkDrops = acceptsLinkDrops
         self.content = content
     }
 }
@@ -47,6 +50,9 @@ enum TabRegistry {
         },
         NotchTab(id: TimerStore.tabID, title: "Timer", systemImage: "timer") {
             AnyView(TimerTabView())
+        },
+        NotchTab(id: LaterStore.tabID, title: "Later", systemImage: "bookmark", acceptsLinkDrops: true) {
+            AnyView(LaterTabView())
         },
     ]
 }

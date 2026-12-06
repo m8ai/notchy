@@ -11,6 +11,9 @@ import SwiftUI
 ///   --filetool <aktion> <dateien …> File-Tools-Aktion ausführen, Ergebnis ausgeben, beenden
 ///                                  Aktionen: convert, resize, compress, copyText, makePDF, zip
 ///                                  (Optionen z. B. `-fileToolsConvertFormat heic -fileToolsResizePreset half`)
+///   --later-demo                   Later-Tab mit Beispieldaten, nichts wird gespeichert
+///   --later-parse <a> <b> …        Later-Schnelleingaben auswerten, ausgeben, beenden
+///   --later-add <eingabe>          Eingabe im Demo-Speicher merken, Titel laden, Ergebnis ausgeben, beenden
 @MainActor
 enum DebugHooks {
     static func run() {
@@ -30,6 +33,25 @@ enum DebugHooks {
                 print("\(text) → \(TimerStore.parse(text).map { "\($0) s" } ?? "ungültig")")
             }
             exit(0)
+        }
+        if let i = args.firstIndex(of: "--later-parse") {
+            for text in args[(i + 1)...] {
+                let input = LaterInput(text)
+                print("„\(text)“ → Text: „\(input.text)“ · Tags: \(input.tags) · Link: \(input.url?.absoluteString ?? "–") · Rest: „\(input.remainder)“")
+            }
+            exit(0)
+        }
+        if let i = args.firstIndex(of: "--later-add"), i + 1 < args.count {
+            let store = LaterStore.shared
+            guard let item = store.add(args[i + 1], kind: nil) else { print("nichts gemerkt"); exit(1) }
+            Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
+                MainActor.assumeIsolated {
+                    guard !store.loadingTitles.contains(item.id) else { return }
+                    let saved = store.items.first { $0.id == item.id } ?? item
+                    print("\(saved.kind.title): „\(saved.headline)“ · \(saved.detail) · Tags: \(saved.tags)")
+                    exit(0)
+                }
+            }
         }
         if let i = args.firstIndex(of: "--stage") {
             FileToolsModel.shared.add(args[(i + 1)...].filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) })

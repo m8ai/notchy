@@ -18,6 +18,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Erinnerungen (anzeigen, abhaken, neu anlegen) | ✅ |
 | Musik (Apple Music, Spotify, Tidal) | ✅ |
 | Timer (mit Restzeit im zugeklappten Notch) | ✅ |
+| Later (Links, Notizen, Ideen mit Suche und Tags) | 🆕 |
 
 ## Bauen
 
@@ -168,6 +169,24 @@ zusätzliche Programme.
   „Stopp“ beendet den Alarm, „+1 Min“ und „Nochmal“ starten neu.
 - Ein laufender Timer übersteht Ruhezustand und Neustart von Notchy.
 
+### Later
+
+Links, Notizen und Ideen für später merken und per Suche oder Tag wiederfinden.
+
+- Oben eintippen oder einfügen, Enter merkt es. `#wörter` werden zu Tags, z. B.
+  `Guter Artikel https://example.com #lesen #swift`.
+- Die Art wird automatisch erkannt: Steht genau eine Adresse drin, wird es ein **Link**
+  (der Text daneben wird zum Titel), sonst eine **Notiz**. Mit den drei Symbolen links
+  (🔗 Link, Notiz, 💡 Idee) lässt sich die Art fest wählen, nochmal klicken = automatisch.
+- Bei Links ohne eigenen Titel lädt Notchy den Seitentitel (LinkPresentation, ohne Bilder).
+- Links oder Text aus dem Browser bzw. einer anderen App auf den Notch ziehen: Er öffnet
+  sich mit Later, Loslassen merkt den Eintrag.
+- Suche durchsucht Titel, Text und Tags; `#tag` in der Suche sucht nur in Tags. Tag-Chips
+  filtern, „Alle“ rechts filtert nach Art.
+- Klick auf einen Link öffnet ihn im Browser, Klick auf eine Notiz/Idee öffnet sie zum
+  Bearbeiten. Beim Überfahren: Öffnen, Kopieren, Bearbeiten, Löschen (mit Rückgängig).
+- Im Bearbeiten-Modus: Art, Adresse/Titel bzw. Text, Tags; ⌘↩ sichert, Esc bricht ab.
+
 ### Versteckte Testoptionen
 
 ```bash
@@ -177,6 +196,9 @@ build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Edi
 open build/Notchy.app --args --timer 10s                    # Timer starten
 open build/Notchy.app --args --pin-open -selectedTab filetools --stage a.jpg b.pdf   # Dateien ablegen
 build/Notchy.app/Contents/MacOS/Notchy -fileToolsConvertFormat heic --filetool convert a.png   # Aktion testen
+open build/Notchy.app --args --pin-open -selectedTab later --later-demo   # Later mit Beispieldaten (speichert nichts)
+build/Notchy.app/Contents/MacOS/Notchy --later-parse "Text https://a.com #tag"     # Schnelleingabe auswerten
+build/Notchy.app/Contents/MacOS/Notchy --later-add "https://swift.org #swift"     # Merken + Titel laden (speichert nichts)
 ```
 
 ## Berechtigungen
@@ -221,6 +243,7 @@ tccutil reset ScreenCapture com.m8ai.notchy
 - Einträge von Passwort-Managern (als „concealed“ oder „transient“ markiert, siehe
   nspasteboard.org) werden nicht gespeichert.
 - Im Finder kopierte Dateien werden aktuell nicht erfasst.
+- Later: `~/Library/Application Support/Notchy/Later/items.json`.
 - Screenshots (Originale, die letzten 12): `~/Library/Application Support/Notchy/Screenshots/`.
   Bearbeitete Versionen landen nur dort, wo du sie sicherst, bzw. in der Zwischenablage.
 
@@ -242,6 +265,7 @@ Sources/Notchy/
     Reminders/                # Erinnerungen über EventKit
     Music/                    # Musik-Steuerung (AppleScript, Medientasten)
     Timer/                    # Countdown-Timer
+    Later/                    # Links, Notizen, Ideen mit Tags
 ```
 
 ### Neuen Tab hinzufügen
@@ -257,7 +281,8 @@ NotchTab(id: "beispiel", title: "Beispiel", systemImage: "star") {
 
 Die Kopfzeile zeigt das Symbol automatisch an. Über `NotchViewModel.activity` kann ein
 Tab im zugeklappten Notch etwas anzeigen (Symbol + kurzer Text), wie der Timer. Mit `acceptsFileDrops: true` öffnet
-sich der Notch beim Darüberziehen von Dateien direkt mit diesem Tab. Die View bekommt das
+sich der Notch beim Darüberziehen von Dateien direkt mit diesem Tab, mit
+`acceptsLinkDrops: true` beim Darüberziehen von Links oder Text. Die View bekommt das
 `NotchViewModel` als `@EnvironmentObject`, z. B. um den Notch mit
 `requestCollapse()` zuzuklappen. Der Inhaltsbereich ist etwa
 550 × 250 pt groß.

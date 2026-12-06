@@ -81,16 +81,30 @@ struct ExpandedNotchView: View {
         TabRegistry.all.first { $0.id == selectedTabID } ?? TabRegistry.all[0]
     }
 
+    private var horizontalPadding: CGFloat { model.geometry.hasNotch ? 26 : 14 }
+
+    /// Breite eines Tab-Symbols: 28 pt, schmaler (bis 20 pt), wenn links der Kamera sonst kein Platz ist
+    private var tabButtonWidth: CGFloat {
+        let g = model.geometry
+        let side = (model.expandedSize.width - 2 * horizontalPadding - g.notchWidth) / 2
+        let count = CGFloat(TabRegistry.all.count)
+        let fitting = (side - (count - 1) * Self.tabSpacing) / count
+        return max(20, min(28, fitting.rounded(.down)))
+    }
+
+    private static let tabSpacing: CGFloat = 1
+
     var body: some View {
         let g = model.geometry
         VStack(spacing: 6) {
             HStack(spacing: 0) {
                 // Links der Kamera: Tabs
-                HStack(spacing: 2) {
+                HStack(spacing: Self.tabSpacing) {
                     ForEach(TabRegistry.all) { tab in
                         HeaderIconButton(systemImage: tab.systemImage,
                                          help: tab.title,
-                                         isActive: tab.id == selectedTab.id) {
+                                         isActive: tab.id == selectedTab.id,
+                                         width: tabButtonWidth) {
                             selectedTabID = tab.id
                         }
                     }
@@ -123,7 +137,7 @@ struct ExpandedNotchView: View {
                 .environmentObject(model)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.horizontal, g.hasNotch ? 26 : 14)
+        .padding(.horizontal, horizontalPadding)
         .padding(.top, g.hasNotch ? 0 : 4)
         .padding(.bottom, 12)
         .foregroundStyle(.white)
@@ -135,6 +149,7 @@ struct HeaderIconButton: View {
     let systemImage: String
     let help: String
     let isActive: Bool
+    var width: CGFloat = 28
     let action: () -> Void
     @State private var hovering = false
 
@@ -142,7 +157,7 @@ struct HeaderIconButton: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 13, weight: .medium))
-                .frame(width: 28, height: 24)
+                .frame(width: width, height: 24)
                 .foregroundStyle(isActive ? .white : .white.opacity(0.55))
                 .background(
                     RoundedRectangle(cornerRadius: 6)
