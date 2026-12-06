@@ -27,6 +27,8 @@ final class NotchController {
         host.sizingOptions = []
         panel.contentView = host
 
+        model.collapseHandler = { [weak self] in self?.collapse() }
+
         updatePanelFrame()
         panel.ignoresMouseEvents = true
         panel.orderFrontRegardless()
@@ -117,7 +119,7 @@ final class NotchController {
                 DispatchQueue.main.asyncAfter(deadline: .now() + closeDelay, execute: task)
             }
         } else {
-            if model.collapsedHoverRect.contains(location) {
+            if !model.isHoverSuppressed && model.collapsedHoverRect.contains(location) {
                 guard openTask == nil else { return }
                 let task = DispatchWorkItem { [weak self] in
                     MainActor.assumeIsolated { self?.expand() }

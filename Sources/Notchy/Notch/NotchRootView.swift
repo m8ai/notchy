@@ -78,6 +78,7 @@ struct ExpandedNotchView: View {
             .frame(height: g.headerHeight)
 
             selectedTab.content()
+                .environmentObject(model)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(.horizontal, g.hasNotch ? 26 : 14)

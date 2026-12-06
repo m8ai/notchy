@@ -13,7 +13,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | --- | --- |
 | Notch-Fenster (Auf-/Zuklappen, Pille ohne Notch, Anheften) | ✅ |
 | Zwischenablage (50 Einträge, Text + Bilder, Suche, bleibt erhalten) | ✅ |
-| Screenshot + Editor | geplant |
+| Screenshot + Editor (Pfeil, Rechteck, Stift, Text, Zuschneiden) | ✅ |
 | Dateikonvertierung | geplant |
 | Erinnerungen | geplant |
 | Musik (Apple Music, Spotify, Tidal) | geplant |
@@ -59,11 +59,27 @@ Bedienung:
 - 📌 in der Kopfzeile: bleibt offen, bis du es wieder löst
 - ⚙︎ oder Menüleisten-Symbol → Einstellungen (Login-Start, Verzögerung beim Aufklappen, Verlauf löschen)
 
-Zum Testen ohne Maus-Hover gibt es eine versteckte Option, die den Notch angeheftet
-offen startet:
+### Screenshot
+
+1. Tab „Screenshot“ öffnen und **Bereich**, **Fenster** oder **Bildschirm** wählen.
+   Der Notch klappt zu, dann wie gewohnt mit ⌘⇧4 auswählen (Leertaste wechselt zur
+   Fensterauswahl, Esc bricht ab).
+2. Danach öffnet sich der Editor:
+   - Werkzeuge: Pfeil, Rechteck, Stift, Text (klicken, tippen, Enter), Zuschneiden
+     (Bereich ziehen, der übrig bleiben soll)
+   - Farbe und Stärke S/M/L (gilt auch für die Textgröße)
+   - ⌘Z widerruft, auch das Zuschneiden
+   - **Kopieren** (⌘C) legt das Ergebnis als PNG in die Zwischenablage,
+     **Sichern …** (⌘S) speichert es als PNG.
+3. Unter „Zuletzt“ stehen die letzten 12 Original-Aufnahmen. Klick öffnet sie erneut
+   im Editor, Rechtsklick bietet Kopieren, Im Finder zeigen und Löschen.
+
+### Versteckte Testoptionen
 
 ```bash
-open build/Notchy.app --args --pin-open
+open build/Notchy.app --args --pin-open                    # Notch angeheftet offen starten
+open build/Notchy.app --args --open-editor ~/Bild.png      # Bild direkt im Editor öffnen
+build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Editor-Export testen
 ```
 
 ## Berechtigungen
@@ -71,7 +87,7 @@ open build/Notchy.app --args --pin-open
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
 | Notch, Zwischenablage | keine | – |
-| Screenshot (geplant) | Bildschirm- & Systemaudioaufnahme | Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme |
+| Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
 | Erinnerungen (geplant) | Erinnerungen (Vollzugriff) | Wird beim ersten Öffnen des Tabs abgefragt; sonst Datenschutz & Sicherheit → Erinnerungen |
 | Musik (geplant) | Automation für Music / Spotify / Tidal | Wird beim ersten Steuern abgefragt; sonst Datenschutz & Sicherheit → Automation → Notchy |
 
@@ -106,6 +122,8 @@ tccutil reset ScreenCapture com.m8ai.notchy
 - Einträge von Passwort-Managern (als „concealed“ oder „transient“ markiert, siehe
   nspasteboard.org) werden nicht gespeichert.
 - Im Finder kopierte Dateien werden aktuell nicht erfasst.
+- Screenshots (Originale, die letzten 12): `~/Library/Application Support/Notchy/Screenshots/`.
+  Bearbeitete Versionen landen nur dort, wo du sie sicherst, bzw. in der Zwischenablage.
 
 ## Projektstruktur
 
@@ -119,6 +137,8 @@ Sources/Notchy/
   Tabs/
     TabRegistry.swift         # Liste aller Tabs
     Clipboard/                # Zwischenablage-Tab
+    Screenshot/               # Aufnahme (screencapture) + Tab
+      Editor/                 # Editor-Fenster, Markierungen, Export
 ```
 
 ### Neuen Tab hinzufügen
@@ -132,5 +152,7 @@ NotchTab(id: "beispiel", title: "Beispiel", systemImage: "star") {
 },
 ```
 
-Die Kopfzeile zeigt das Symbol automatisch an. Der Inhaltsbereich ist etwa
+Die Kopfzeile zeigt das Symbol automatisch an. Die View bekommt das
+`NotchViewModel` als `@EnvironmentObject`, z. B. um den Notch mit
+`requestCollapse()` zuzuklappen. Der Inhaltsbereich ist etwa
 550 × 250 pt groß.

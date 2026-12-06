@@ -7,6 +7,17 @@ final class NotchViewModel: ObservableObject {
     /// Angeheftet: klappt nicht automatisch zu, wenn die Maus den Bereich verlässt.
     @Published var isPinned = false
     @Published var geometry: NotchGeometry
+    /// Während z. B. einer Screenshot-Auswahl soll Hover den Notch nicht öffnen.
+    @Published var isHoverSuppressed = false
+
+    /// Vom NotchController gesetzt
+    var collapseHandler: (() -> Void)?
+
+    /// Notch sofort zuklappen (löst auch das Anheften).
+    func requestCollapse() {
+        isPinned = false
+        collapseHandler?()
+    }
 
     let expandedSize = CGSize(width: 600, height: 300)
     /// Platz um die Form herum für den Schatten
