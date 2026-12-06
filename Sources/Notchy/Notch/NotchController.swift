@@ -38,7 +38,6 @@ final class NotchController {
         panel.orderFrontRegardless()
 
         installMonitors()
-        startDragWatch()
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil, queue: .main
@@ -95,19 +94,28 @@ final class NotchController {
 
     private func installMonitors() {
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged]
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleMouse() }
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
+            MainActor.assumeIsolated {
+                self?.handleMouse()
+                if event.type == .leftMouseDragged { self?.startDragWatch() }
+            }
         }) {
             monitors.append(global)
         }
         if let local = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] event in
-            MainActor.assumeIsolated { self?.handleMouse() }
+            MainActor.assumeIsolated {
+                self?.handleMouse()
+                if event.type == .leftMouseDragged { self?.startDragWatch() }
+            }
             return event
         }) {
             monitors.append(local)
         }
         if let down = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown], handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.dragBaseline = NSPasteboard(name: .drag).changeCount }
+            MainActor.assumeIsolated {
+                self?.dragBaseline = NSPasteboard(name: .drag).changeCount
+                self?.startDragWatch()
+            }
         }) {
             monitors.append(down)
         }
@@ -133,7 +141,10 @@ final class NotchController {
 
     /// Während eines Drag-Vorgangs liefert macOS nicht immer Maus-Events an globale Monitore.
     /// Deshalb prüft ein leichter Timer, ob gerade eine Datei, ein Link oder Text auf den Notch gezogen wird.
+    /// Er läuft nur, solange die linke Maustaste gedrückt ist (Start beim Klicken/Ziehen, Ende beim Loslassen),
+    /// damit die App im Leerlauf nicht ständig aufwacht.
     private func startDragWatch() {
+        guard dragTimer == nil else { return }
         let timer = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkFileDrag() }
         }
@@ -142,8 +153,17 @@ final class NotchController {
         dragTimer = timer
     }
 
+    private func stopDragWatch() {
+        dragTimer?.invalidate()
+        dragTimer = nil
+    }
+
     private func checkFileDrag() {
-        guard !model.isExpanded, !model.isHoverSuppressed, NSEvent.pressedMouseButtons & 1 != 0 else { return }
+        guard NSEvent.pressedMouseButtons & 1 != 0 else {
+            stopDragWatch()
+            return
+        }
+        guard !model.isExpanded, !model.isHoverSuppressed else { return }
         guard model.collapsedHoverRect.insetBy(dx: -20, dy: -12).contains(NSEvent.mouseLocation),
               activeDrag != nil else { return }
         expand()

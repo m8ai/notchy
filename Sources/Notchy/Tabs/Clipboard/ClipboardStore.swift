@@ -167,7 +167,16 @@ final class ClipboardStore: ObservableObject {
     func thumbnail(for entry: ClipboardEntry) -> NSImage? {
         let key = entry.id.uuidString as NSString
         if let cached = thumbnails.object(forKey: key) { return cached }
-        guard let url = imageURL(for: entry), let image = NSImage(contentsOf: url) else { return nil }
+        // Verkleinert laden: die Liste zeigt höchstens 120 × 44 pt, das Original kann ein 5K-Screenshot sein
+        guard let url = imageURL(for: entry),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: 360,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        let image = NSImage(cgImage: cg, size: NSSize(width: cg.width / 2, height: cg.height / 2))
         thumbnails.setObject(image, forKey: key)
         return image
     }

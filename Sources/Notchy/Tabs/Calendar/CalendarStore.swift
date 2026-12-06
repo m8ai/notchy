@@ -158,6 +158,7 @@ final class CalendarStore: ObservableObject {
 
     func reload() {
         revision += 1
+        rangeCache.removeAll()
         if isDemo {
             loadDemo()
             return
@@ -203,7 +204,20 @@ final class CalendarStore: ObservableObject {
 
     /// Alle Termine (auch vergangene) der sichtbaren Kalender in einem Zeitraum,
     /// z. B. für die Monatsübersicht oder einen gewählten Tag.
+    /// Ergebnisse von `events(in:)` bis zum nächsten Laden. Die Monatsübersicht fragt bei jedem
+    /// Neuzeichnen (Hover, Auswahl) dieselben 6 Wochen ab; ohne Cache liefe jedes Mal EventKit
+    /// samt Link-Suche in den Notizen.
+    private var rangeCache: [DateInterval: [CalendarEvent]] = [:]
+
     func events(in interval: DateInterval) -> [CalendarEvent] {
+        if let cached = rangeCache[interval] { return cached }
+        let result = loadEvents(in: interval)
+        if rangeCache.count > 12 { rangeCache.removeAll() }
+        rangeCache[interval] = result
+        return result
+    }
+
+    private func loadEvents(in interval: DateInterval) -> [CalendarEvent] {
         if isDemo {
             return demoEvents.filter { $0.start < interval.end && $0.end > interval.start }.sorted(by: Self.order)
         }

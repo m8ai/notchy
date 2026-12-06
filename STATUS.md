@@ -118,7 +118,9 @@ Sources/Notchy/
   Das braucht **keine** Bedienungshilfen-Berechtigung. Aufgeklappt prüft zusätzlich ein
   Timer (0,1 s), ob die Maus den Bereich verlässt. Danach wird nach 0,25 s zugeklappt.
   Aufklapp-Verzögerung einstellbar (Standard 0,1 s).
-- Beim Ziehen auf den Notch prüft ein Timer (0,15 s) das Drag-Pasteboard. Bei Dateien
+- Beim Ziehen auf den Notch prüft ein Timer (0,15 s) das Drag-Pasteboard. Er läuft nur,
+  solange die linke Maustaste gedrückt ist (Start bei `leftMouseDown`/`leftMouseDragged`,
+  stoppt sich beim Loslassen selbst). Bei Dateien
   öffnet sich der Notch mit dem ersten Tab, der `acceptsFileDrops` hat, bei Links oder
   Text mit dem ersten, der `acceptsLinkDrops` hat. Beides ist Quick Tools.
 - `NotchViewModel`:
@@ -171,7 +173,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 | Bereich | Inhalt | Technik | Stand |
 | --- | --- | --- | --- |
-| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen (Tabs ein/aus + Reihenfolge), Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️, Tab-Reihenfolge: Pfeile ✅, Ziehen 🧪 per simuliertem Mauszug; Tabs ein/aus 🧪 per simuliertem Klick) |
+| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen (Tabs ein/aus + Reihenfolge), Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️, Tab-Reihenfolge: Pfeile ✅, Ziehen 🧪 per simuliertem Mauszug; Tabs ein/aus 🧪 per simuliertem Klick; Datei auf den Notch ziehen nach dem Leistungs-Umbau 🧪 per simuliertem Drag-Pasteboard) |
 | Zwischenablage | 50 Einträge Text + Bilder, Suche, Klick kopiert, bleibt erhalten, Passwort-Manager ignoriert | Polling `changeCount` 0,5 s | ✅ |
 | Screenshot | Bereich/Fenster/Bildschirm, letzte 12 Aufnahmen | `/usr/sbin/screencapture` | ✅ |
 | Screenshot-Editor v2 | Auswählen/Verschieben, Pfeil, Linie, Rechteck, Ellipse, Stift, Textmarker, Text, Nummern, Weichzeichnen, Verpixeln, Zuschneiden, 9 Farben, S/M/L, Undo/Redo; Verschönern (Format, Hintergrund, Abstand, Ecken, Schatten, Neigung, Fensterrahmen); Export PNG/JPEG 1x/2x, Teilen, Bild ziehen | SwiftUI Canvas + ImageRenderer, CoreImage | 🧪 Export & Darstellung · ⚠️ Mausbedienung, Teilen, Bild ziehen |
@@ -206,6 +208,14 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   ungeprüft. Medientasten gehen an die App, die zuletzt abgespielt hat. Für Tidal gibt es
   kein Cover, kein Album und keinen Fortschritt.
 - **Zwischenablage:** Im Finder kopierte Dateien werden nicht erfasst.
+- **Leistung:** Im Leerlauf weckt nur noch die Zwischenablage (0,5 s) die App regelmäßig,
+  dazu der Kalender alle 20 s. Die Musik- und Timer-Abfragen laufen nur, solange sie
+  gebraucht werden. Gemessen mit `top` (CPU ≈ 0,0–0,1 %), mit `footprint` (Speicher) und
+  per Selbsttest. Mausbewegungen verfälschen die Zahl der Aufwachvorgänge in `top`, weil die
+  globalen Maus-Monitore bei jeder Bewegung feuern.
+- **Kalender:** `events(in:)` speichert Ergebnisse bis zum nächsten `reload()`. Ändert sich
+  ein Kalender, ohne dass `EKEventStoreChanged` kommt, sieht man das erst nach dem
+  nächsten Laden (Tab öffnen, Tageswechsel).
 - **Editor:**
   - Markierungen lassen sich verschieben, aber nicht in der Größe ändern.
   - Bereits gesetzter Text kann nicht nachträglich bearbeitet werden.
@@ -240,6 +250,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `a5c8c3a` | Tabs in den Einstellungen ein- und ausschalten |
 | `4da9397` | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
 | `715ddde` | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
+| _nächster_ | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
 
 ## 10. Offene Fragen an den Nutzer
 
