@@ -6,6 +6,8 @@ enum Settings {
     static let selectedTabKey = "selectedTab"
     /// Tab-Reihenfolge als kommagetrennte IDs (leer = Standard aus `TabRegistry.all`)
     static let tabOrderKey = "tabOrder"
+    /// Ausgeschaltete Tabs als kommagetrennte IDs (erscheinen nicht im Notch)
+    static let disabledTabsKey = "disabledTabs"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [

@@ -68,6 +68,7 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--pin-open` | Notch angeheftet offen starten (für Screenshots der Oberfläche) |
 | `--open-settings` | Einstellungsfenster öffnen (Fenster-ID per `CGWindowListCopyWindowInfo`, dann `screencapture -l <id>`) |
 | `-tabOrder <ids>` | Tab-Reihenfolge nur für diesen Start, z. B. `later,timer,clipboard` |
+| `-disabledTabs <ids>` | Tabs nur für diesen Start ausschalten, z. B. `music,timer` |
 | `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools` (= Quick Tools), `calendar`, `reminders`, `music`, `timer`, `later` |
 | `--open-editor <bild>` | Bild direkt im Screenshot-Editor öffnen |
 | `--editor-selftest <ein> <aus>` | alle Markierungen + 3 Exporte (schlicht, verschönert, JPEG), dann beenden |
@@ -129,13 +130,18 @@ Sources/Notchy/
   `setActivity(_:source:priority:)`, die höchste Priorität gewinnt: Timer 10, Kalender 5.
 - Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
 - **Tab-Reihenfolge:** `TabRegistry.ordered(_:)` sortiert nach `tabOrder` (kommagetrennte
-  IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu. Ziehen in den
+  IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu.
+- **Tabs ein/aus:** `disabledTabs` (kommagetrennte IDs). `TabRegistry.visible` liefert die
+  eingeschalteten in Nutzer-Reihenfolge (sind alle aus, gelten alle als an), `isEnabled(_:)`
+  prüft einzeln. Ausgeschaltet heißt auch: Zwischenablage zeichnet nicht auf, Kalender
+  kündigt nicht an, Ziehen öffnet den Notch nur, wenn ein eingeschalteter Tab es annimmt.
+  Ist der gewählte Tab aus, zeigt der Notch den ersten eingeschalteten. Ziehen in den
   Einstellungen läuft über `.draggable`/`.dropDestination` (Text „notchy-tab:<id>“), weil
   `.onMove` in einer gruppierten `Form` unter macOS nicht greift.
 - **Menüleisten-Symbol:** in `StatusItemController.menuBarImage()` gezeichnet: abgerundetes
   Quadrat mit ausgespartem „N“ (SF Pro Rounded Black), Vorlagenbild.
 - **Einstellungen:** Fenster mit fester Höhe (max. 860 pt), Formular scrollt. Oben Info-Bereich (Icon, „Notchy“, „Everything you need, right at the
-  notch.“, Version + Build, eine Zeile Abstand, „© Alexander Mate“), dann Allgemein, Reihenfolge der Tabs, Kalender (Ankündigung, Kalender je Konto ein/aus), Zwischenablage.
+  notch.“, Version + Build, eine Zeile Abstand, „© Alexander Mate“), dann Allgemein, Tabs (ein/aus + Reihenfolge), Kalender (Ankündigung, Kalender je Konto ein/aus), Zwischenablage.
 - **Kopfbereich zweizeilig** (`ExpandedNotchView`): Zeile 1 neben der Kamera zeigt links
   Symbol + Titel des aktiven Tabs (14 pt fett), rechts Anheften und Einstellungen.
   Zeile 2 unter der Kamera ist die Tab-Leiste (`TabBarButton`), zentriert; der aktive
@@ -155,7 +161,7 @@ einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles De
 | Later-Einträge | `~/Library/Application Support/Notchy/Later/items.json` |
 | Screenshot-Originale (letzte 12) | `~/Library/Application Support/Notchy/Screenshots/` |
 | Editor-Exporte zum Ziehen/Teilen | `$TMPDIR/Notchy-Export/` |
-| Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `tabOrder`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory` |
+| Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `tabOrder`, `disabledTabs`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory` |
 
 ## 6. Funktionen und Teststand
 
@@ -164,7 +170,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 | Bereich | Inhalt | Technik | Stand |
 | --- | --- | --- | --- |
-| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen (mit Tab-Reihenfolge), Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️, Tab-Reihenfolge: Pfeile ✅, Ziehen 🧪 per simuliertem Mauszug) |
+| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen (Tabs ein/aus + Reihenfolge), Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️, Tab-Reihenfolge: Pfeile ✅, Ziehen 🧪 per simuliertem Mauszug; Tabs ein/aus 🧪 per simuliertem Klick) |
 | Zwischenablage | 50 Einträge Text + Bilder, Suche, Klick kopiert, bleibt erhalten, Passwort-Manager ignoriert | Polling `changeCount` 0,5 s | ✅ |
 | Screenshot | Bereich/Fenster/Bildschirm, letzte 12 Aufnahmen | `/usr/sbin/screencapture` | ✅ |
 | Screenshot-Editor v2 | Auswählen/Verschieben, Pfeil, Linie, Rechteck, Ellipse, Stift, Textmarker, Text, Nummern, Weichzeichnen, Verpixeln, Zuschneiden, 9 Farben, S/M/L, Undo/Redo; Verschönern (Format, Hintergrund, Abstand, Ecken, Schatten, Neigung, Fensterrahmen); Export PNG/JPEG 1x/2x, Teilen, Bild ziehen | SwiftUI Canvas + ImageRenderer, CoreImage | 🧪 Export & Darstellung · ⚠️ Mausbedienung, Teilen, Bild ziehen |
@@ -230,6 +236,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `b6224c5` | Tab-Reihenfolge: Ziehen repariert (draggable/dropDestination statt onMove) |
 | `2c72286` | File Tools heißt Quick Tools und nimmt Text/Links an (u. a. „In Later speichern“); Kalender-Tab mit Ankündigung im Notch |
 | `d3f21fb` | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
+| _nächster_ | Tabs in den Einstellungen ein- und ausschalten |
 
 ## 10. Offene Fragen an den Nutzer
 

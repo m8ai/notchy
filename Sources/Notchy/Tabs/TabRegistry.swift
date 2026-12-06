@@ -70,6 +70,24 @@ enum TabRegistry {
         return result
     }
 
+    /// Eingeschaltete Tabs in Nutzer-Reihenfolge. Sind alle aus, zählen alle als an.
+    static func visible(order: String, disabled: String) -> [NotchTab] {
+        let off = Set(disabled.split(separator: ",").map(String.init))
+        let tabs = ordered(order).filter { !off.contains($0.id) }
+        return tabs.isEmpty ? ordered(order) : tabs
+    }
+
+    /// Eingeschaltete Tabs nach den gespeicherten Einstellungen
+    static var visible: [NotchTab] {
+        let d = UserDefaults.standard
+        return visible(order: d.string(forKey: Settings.tabOrderKey) ?? "",
+                       disabled: d.string(forKey: Settings.disabledTabsKey) ?? "")
+    }
+
+    static func isEnabled(_ id: String) -> Bool {
+        visible.contains { $0.id == id }
+    }
+
     static func orderString(_ tabs: [NotchTab]) -> String {
         tabs.map(\.id).joined(separator: ",")
     }

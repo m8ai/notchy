@@ -288,7 +288,8 @@ final class CalendarStore: ObservableObject {
     func updateActivity() {
         guard let notch else { return }
         var activity: NotchActivity?
-        if UserDefaults.standard.bool(forKey: Self.liveActivityKey), let event = upcoming {
+        if UserDefaults.standard.bool(forKey: Self.liveActivityKey), TabRegistry.isEnabled(Self.tabID),
+           let event = upcoming {
             let minutes = Int(ceil(event.start.timeIntervalSinceNow / 60))
             activity = NotchActivity(systemImage: event.joinURL != nil ? "video.fill" : "calendar",
                                      text: minutes > 0 ? "in \(minutes) Min" : "jetzt",

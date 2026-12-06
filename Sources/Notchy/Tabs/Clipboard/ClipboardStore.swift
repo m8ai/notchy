@@ -55,6 +55,8 @@ final class ClipboardStore: ObservableObject {
         let pb = NSPasteboard.general
         guard pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount
+        // Tab ausgeschaltet → kein Verlauf
+        guard TabRegistry.isEnabled("clipboard") else { return }
 
         let types = Set((pb.types ?? []).map(\.rawValue))
         guard types.isDisjoint(with: Self.ignoredTypes) else { return }

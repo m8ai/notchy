@@ -60,11 +60,11 @@ final class NotchController {
         guard !model.isExpanded else { return }
         switch activeDrag {
         case .files:
-            if let tab = TabRegistry.all.first(where: \.acceptsFileDrops) {
+            if let tab = TabRegistry.visible.first(where: \.acceptsFileDrops) {
                 UserDefaults.standard.set(tab.id, forKey: Settings.selectedTabKey)
             }
         case .linkOrText:
-            if let tab = TabRegistry.all.first(where: \.acceptsLinkDrops) {
+            if let tab = TabRegistry.visible.first(where: \.acceptsLinkDrops) {
                 UserDefaults.standard.set(tab.id, forKey: Settings.selectedTabKey)
             }
         case nil:
@@ -122,8 +122,12 @@ final class NotchController {
         guard NSEvent.pressedMouseButtons & 1 != 0 else { return nil }
         let pb = NSPasteboard(name: .drag)
         guard pb.changeCount != dragBaseline, let types = pb.types else { return nil }
-        if types.contains(.fileURL) { return .files }
-        if types.contains(.URL) || types.contains(.string) { return .linkOrText }
+        // Nur wenn ein eingeschalteter Tab das Gezogene annimmt
+        let tabs = TabRegistry.visible
+        if types.contains(.fileURL) { return tabs.contains(where: \.acceptsFileDrops) ? .files : nil }
+        if types.contains(.URL) || types.contains(.string) {
+            return tabs.contains(where: \.acceptsLinkDrops) ? .linkOrText : nil
+        }
         return nil
     }
 

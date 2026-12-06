@@ -31,6 +31,7 @@ struct SettingsView: View {
     @AppStorage(Settings.hoverDelayKey) private var hoverDelay: Double = 0.1
     @State private var confirmClear = false
     @AppStorage(Settings.tabOrderKey) private var tabOrder = ""
+    @AppStorage(Settings.disabledTabsKey) private var disabledTabs = ""
     @State private var dropTargetID: String?
 
     var body: some View {
@@ -91,18 +92,47 @@ struct SettingsView: View {
         .frame(minWidth: 460, maxWidth: 460, minHeight: 360)
     }
 
-    // MARK: Reihenfolge der Tabs
+    // MARK: Tabs: Auswahl und Reihenfolge
+
+    private var disabledIDs: Set<String> {
+        Set(disabledTabs.split(separator: ",").map(String.init))
+    }
+
+    private func setTab(_ id: String, enabled: Bool) {
+        var off = disabledIDs
+        if enabled { off.remove(id) } else { off.insert(id) }
+        // Mindestens ein Tab bleibt an
+        guard off.count < TabRegistry.all.count else { return }
+        disabledTabs = TabRegistry.all.map(\.id).filter { off.contains($0) }.joined(separator: ",")
+        CalendarStore.shared.updateActivity()
+    }
 
     private var tabOrderSection: some View {
         let tabs = TabRegistry.ordered(tabOrder)
+        let off = disabledIDs
+        let enabledCount = tabs.count - tabs.filter { off.contains($0.id) }.count
         return Section {
             ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
+                let isOn = !off.contains(tab.id)
                 HStack(spacing: 10) {
                     Image(systemName: "line.3.horizontal")
                         .foregroundStyle(.tertiary)
+                    Toggle("", isOn: Binding(get: { isOn }, set: { setTab(tab.id, enabled: $0) }))
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                        .disabled(isOn && enabledCount == 1)
+                        .help(isOn ? (enabledCount == 1 ? "Mindestens ein Tab bleibt an" : "Im Notch ausblenden")
+                                   : "Im Notch zeigen")
                     Image(systemName: tab.systemImage)
                         .frame(width: 20)
+                        .opacity(isOn ? 1 : 0.4)
                     Text(tab.title)
+                        .foregroundStyle(isOn ? .primary : .secondary)
+                    if !isOn {
+                        Text("aus")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                    }
                     Spacer()
                     Button { move(from: index, to: index - 1) } label: { Image(systemName: "chevron.up") }
                         .disabled(index == 0)
@@ -133,14 +163,20 @@ struct SettingsView: View {
                 .listRowBackground(dropTargetID == tab.id ? Color.accentColor.opacity(0.25) : nil)
             }
         } header: {
-            Text("Reihenfolge der Tabs")
+            Text("Tabs")
         } footer: {
-            HStack {
-                Text("Ziehen oder mit den Pfeilen verschieben.")
+            HStack(alignment: .top) {
+                Text("Haken = im Notch sichtbar. Ziehen oder mit den Pfeilen verschieben.")
                     .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer()
-                Button("Zurücksetzen") { tabOrder = "" }
-                    .disabled(TabRegistry.orderString(tabs) == TabRegistry.orderString(TabRegistry.all))
+                Button("Zurücksetzen") {
+                    tabOrder = ""
+                    disabledTabs = ""
+                    CalendarStore.shared.updateActivity()
+                }
+                .disabled(TabRegistry.orderString(tabs) == TabRegistry.orderString(TabRegistry.all) && off.isEmpty)
             }
             .font(.caption)
         }

@@ -79,10 +79,17 @@ struct ExpandedNotchView: View {
     @ObservedObject var model: NotchViewModel
     @AppStorage(Settings.selectedTabKey) private var selectedTabID: String = TabRegistry.all[0].id
     @AppStorage(Settings.tabOrderKey) private var tabOrder = ""
+    @AppStorage(Settings.disabledTabsKey) private var disabledTabs = ""
     @Namespace private var tabNamespace
 
+    private var tabs: [NotchTab] {
+        TabRegistry.visible(order: tabOrder, disabled: disabledTabs)
+    }
+
+    /// Gewählter Tab; ist er ausgeschaltet, der erste eingeschaltete
     private var selectedTab: NotchTab {
-        TabRegistry.all.first { $0.id == selectedTabID } ?? TabRegistry.all[0]
+        let tabs = self.tabs
+        return tabs.first { $0.id == selectedTabID } ?? tabs[0]
     }
 
     var body: some View {
@@ -120,7 +127,7 @@ struct ExpandedNotchView: View {
 
             // Unter der Kamera: Tab-Leiste
             HStack(spacing: 4) {
-                ForEach(TabRegistry.ordered(tabOrder)) { tab in
+                ForEach(tabs) { tab in
                     TabBarButton(tab: tab, isActive: tab.id == selectedTab.id, namespace: tabNamespace) {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             selectedTabID = tab.id

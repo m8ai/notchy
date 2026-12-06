@@ -66,8 +66,12 @@ Bedienung:
 - Oben neben der Kamera steht der aktuelle Tab, darunter die Tab-Leiste zum Wechseln
 - 📌 oben rechts: bleibt offen, bis du es wieder löst
 - ⚙︎ oder Menüleisten-Symbol → Einstellungen (Login-Start, Verzögerung beim Aufklappen,
-  Reihenfolge der Tabs, Kalender-Auswahl und -Ankündigung, Verlauf löschen). Die Reihenfolge lässt sich per Ziehen oder mit
-  den Pfeilen ändern, „Zurücksetzen“ stellt die Standardreihenfolge wieder her.
+  Tabs, Kalender-Auswahl und -Ankündigung, Verlauf löschen).
+- **Tabs** in den Einstellungen: Haken = Tab ist im Notch sichtbar (mindestens einer bleibt
+  an). Reihenfolge per Ziehen oder mit den Pfeilen. „Zurücksetzen“ stellt Reihenfolge und
+  Auswahl wieder her. Ausgeschaltete Tabs arbeiten auch nicht im Hintergrund: ohne
+  Zwischenablage kein Verlauf, ohne Kalender keine Ankündigung, ohne Quick Tools öffnet
+  Ziehen den Notch nicht.
 
 ### Screenshot
 
