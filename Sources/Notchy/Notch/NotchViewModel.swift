@@ -57,7 +57,7 @@ final class NotchViewModel: ObservableObject {
     }
 
     /// Zwei Kopfzeilen (Titel + Tab-Leiste), darunter ca. 550 × 250 pt für den Tab
-    let expandedSize = CGSize(width: 600, height: 340)
+    let expandedSize = CGSize(width: 600, height: 346)
     /// Platz um die Form herum für den Schatten
     let shadowPadding: CGFloat = 30
     /// Abstand zum oberen Rand im aufgeklappten Zustand ohne Notch

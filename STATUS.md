@@ -7,7 +7,7 @@
 
 Eine private macOS-App (kein App Store, keine Verteilung) für **einen Nutzer**. Ein
 schwarzer Bereich um die MacBook-Notch klappt beim Überfahren mit der Maus auf
-(600 × 340 pt) und enthält Alltags-Tools in Tabs. Zugeklappt ist er genau so groß wie
+(600 × 346 pt) und enthält Alltags-Tools in Tabs. Zugeklappt ist er genau so groß wie
 die Notch und damit unsichtbar. Auf Bildschirmen ohne Notch erscheint oben mittig eine
 schwarze Pille. Kein Dock-Icon, nur ein Menüleisten-Symbol (Einstellungen, Beim Login
 starten, Beenden).
@@ -237,6 +237,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `2c72286` | File Tools heißt Quick Tools und nimmt Text/Links an (u. a. „In Later speichern“); Kalender-Tab mit Ankündigung im Notch |
 | `d3f21fb` | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
 | `a5c8c3a` | Tabs in den Einstellungen ein- und ausschalten |
+| _nächster_ | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
 
 ## 10. Offene Fragen an den Nutzer
 

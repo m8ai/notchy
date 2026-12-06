@@ -137,6 +137,8 @@ struct ExpandedNotchView: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: ExpandedNotchView.tabBarHeight)
+            // Etwas Luft zwischen Tab-Leiste und Inhalt (insgesamt 12 pt)
+            .padding(.bottom, 6)
 
             selectedTab.content()
                 .environmentObject(model)
