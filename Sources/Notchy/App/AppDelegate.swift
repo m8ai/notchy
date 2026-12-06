@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let startPinned = CommandLine.arguments.contains("--pin-open")
         notch = NotchController(startPinned: startPinned)
         TimerStore.shared.notch = notch?.model // Restzeit im zugeklappten Notch, Alarm öffnet ihn
+        CalendarStore.shared.notch = notch?.model // kündigt Termine im zugeklappten Notch an
+        CalendarStore.shared.start()
         statusItem = StatusItemController()
 
         DebugHooks.run()

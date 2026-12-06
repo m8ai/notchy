@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Notchy zeigt deine Erinnerungen im Notch an und lässt dich sie abhaken oder neue anlegen.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Notchy zeigt deine nächsten Termine im Notch an und kündigt sie kurz vorher an. Termine werden nicht verändert.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Notchy steuert Apple Music, Spotify oder Tidal (aktueller Titel, Play/Pause, Weiter).</string>
 </dict>

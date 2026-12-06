@@ -39,8 +39,13 @@ enum TabRegistry {
         NotchTab(id: "screenshot", title: "Screenshot", systemImage: "camera.viewfinder") {
             AnyView(ScreenshotTabView())
         },
-        NotchTab(id: "filetools", title: "File Tools", systemImage: "doc.badge.gearshape", acceptsFileDrops: true) {
+        // ID bleibt „filetools“, damit gespeicherte Auswahl/Reihenfolge erhalten bleibt
+        NotchTab(id: "filetools", title: "Quick Tools", systemImage: "bolt",
+                 acceptsFileDrops: true, acceptsLinkDrops: true) {
             AnyView(FileToolsTabView())
+        },
+        NotchTab(id: CalendarStore.tabID, title: "Kalender", systemImage: "calendar") {
+            AnyView(CalendarTabView())
         },
         NotchTab(id: "reminders", title: "Erinnerungen", systemImage: "checklist") {
             AnyView(RemindersTabView())
@@ -51,7 +56,7 @@ enum TabRegistry {
         NotchTab(id: TimerStore.tabID, title: "Timer", systemImage: "timer") {
             AnyView(TimerTabView())
         },
-        NotchTab(id: LaterStore.tabID, title: "Later", systemImage: "bookmark", acceptsLinkDrops: true) {
+        NotchTab(id: LaterStore.tabID, title: "Later", systemImage: "bookmark") {
             AnyView(LaterTabView())
         },
     ]

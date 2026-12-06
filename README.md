@@ -18,7 +18,8 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Notch-Fenster (Auf-/Zuklappen, Pille ohne Notch, Anheften) | ✅ |
 | Zwischenablage (50 Einträge, Text + Bilder, Suche, bleibt erhalten) | ✅ |
 | Screenshot + Editor (Markieren, Weichzeichnen, Verschönern, Export) | ✅ |
-| File Tools (Konvertieren, Resize, Komprimieren, Text kopieren, PDF, AirDrop, ZIP) | ✅ |
+| Quick Tools (Dateien: Konvertieren, Resize, Komprimieren, Text kopieren, PDF, AirDrop, ZIP; Text/Links: Later, Kopieren, Öffnen, AirDrop) | ✅ Dateien · 🆕 Text/Links |
+| Kalender (nächste 7 Tage, Videocall beitreten, Ankündigung im Notch) | 🆕 |
 | Erinnerungen (anzeigen, abhaken, neu anlegen) | ✅ |
 | Musik (Apple Music, Spotify, Tidal) | ✅ |
 | Timer (mit Restzeit im zugeklappten Notch) | ✅ |
@@ -111,10 +112,14 @@ Die Einstellungen bleiben für den nächsten Screenshot erhalten.
 PNG) und **Kopieren & schließen** (⌘↩). Mit **Bild ziehen** unten rechts ziehst du das
 fertige Bild direkt in eine andere App oder in den Finder.
 
-### File Tools
+### Quick Tools
+
+(früher „File Tools“)
+
+**Dateien**
 
 1. Datei(en) oder einen Ordner auf den Notch ziehen. Er klappt auf und springt in den
-   Tab „File Tools“. Alternativ „Dateien auswählen …“ im Tab. Weitere Dateien lassen
+   Tab „Quick Tools“. Alternativ „Dateien auswählen …“ im Tab. Weitere Dateien lassen
    sich dazuziehen.
 2. Aktion wählen. Aktionen, die zu keiner der Dateien passen, sind ausgegraut. Passen
    nur einige Dateien, werden die übrigen übersprungen, mit Hinweis.
@@ -136,6 +141,35 @@ fertige Bild direkt in eine andere App oder in den Finder.
 
 Alles läuft mit Bordmitteln von macOS (ImageIO, Vision, PDFKit, `ditto`), ohne
 zusätzliche Programme.
+
+**Text und Links**
+
+Markierten Text oder einen Link (z. B. aus der Adressleiste des Browsers) auf den Notch
+ziehen. Er klappt mit Quick Tools auf und bietet an:
+
+| Aktion | Was passiert |
+| --- | --- |
+| In Later speichern | wie eine Eingabe im Later-Tab: `#tags` werden erkannt, Links bekommen ihren Seitentitel. Danach führt „Later öffnen“ direkt dorthin. |
+| Kopieren | in die Zwischenablage |
+| Im Browser öffnen | nur bei Links |
+| AirDrop | schickt den Link bzw. Text per AirDrop |
+
+### Kalender
+
+- Zeigt die Termine der nächsten 7 Tage, nach Tagen gruppiert (Heute, Morgen, …),
+  ganztägige zuerst. Vorbei ist vorbei: beendete Termine verschwinden, abgelehnte
+  Einladungen werden nicht gezeigt.
+- Laufende Termine sind hervorgehoben („jetzt · noch 20 Min“), bald beginnende zeigen
+  „in 8 Min“.
+- **Beitreten:** Steht ein Link zu Zoom, Teams, Google Meet, Webex, FaceTime, Whereby
+  oder Jitsi in Ort, URL oder Notizen, erscheint ein Knopf „Beitreten“ (grün, wenn der
+  Termin gleich beginnt).
+- **Ankündigung im Notch:** 15 Minuten vor einem Termin wird der zugeklappte Notch breiter
+  und zeigt „in 12 Min“ (bis 5 Minuten nach Beginn „jetzt“). Ein laufender Timer hat
+  Vorrang. Abschaltbar im Kalender-Menü oben links.
+- Klick auf einen Termin öffnet ihn in der Kalender-App. Über das Menü oben links lassen
+  sich einzelne Kalender ausblenden.
+- Notchy liest Termine nur, es ändert oder legt keine an.
 
 ### Erinnerungen
 
@@ -186,8 +220,8 @@ Links, Notizen und Ideen für später merken und per Suche oder Tag wiederfinden
   (der Text daneben wird zum Titel), sonst eine **Notiz**. Mit den drei Symbolen links
   (🔗 Link, Notiz, 💡 Idee) lässt sich die Art fest wählen, nochmal klicken = automatisch.
 - Bei Links ohne eigenen Titel lädt Notchy den Seitentitel (LinkPresentation, ohne Bilder).
-- Links oder Text aus dem Browser bzw. einer anderen App auf den Notch ziehen: Er öffnet
-  sich mit Later, Loslassen merkt den Eintrag.
+- Links oder Text auf den Notch ziehen öffnet Quick Tools, dort „In Later speichern“.
+  Direkt auf den geöffneten Later-Tab gezogen, wird es sofort gemerkt.
 - Suche durchsucht Titel, Text und Tags; `#tag` in der Suche sucht nur in Tags. Tag-Chips
   filtern, „Alle“ rechts filtert nach Art.
 - Klick auf einen Link öffnet ihn im Browser, Klick auf eine Notiz/Idee öffnet sie zum
@@ -204,6 +238,8 @@ build/Notchy.app/Contents/MacOS/Notchy --editor-selftest ein.png aus.png   # Edi
 open build/Notchy.app --args --timer 10s                    # Timer starten
 open build/Notchy.app --args --pin-open -selectedTab filetools --stage a.jpg b.pdf   # Dateien ablegen
 build/Notchy.app/Contents/MacOS/Notchy -fileToolsConvertFormat heic --filetool convert a.png   # Aktion testen
+open build/Notchy.app --args --pin-open -selectedTab filetools --stage-text "https://swift.org #swift"   # Text/Link ablegen
+open build/Notchy.app --args --pin-open -selectedTab calendar --calendar-demo   # Kalender mit Beispielterminen (liest nichts)
 open build/Notchy.app --args --pin-open -selectedTab later --later-demo   # Later mit Beispieldaten (speichert nichts)
 build/Notchy.app/Contents/MacOS/Notchy --later-parse "Text https://a.com #tag"     # Schnelleingabe auswerten
 build/Notchy.app/Contents/MacOS/Notchy --later-add "https://swift.org #swift"     # Merken + Titel laden (speichert nichts)
@@ -213,7 +249,8 @@ build/Notchy.app/Contents/MacOS/Notchy --later-add "https://swift.org #swift"   
 
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
-| Notch, Zwischenablage, File Tools | keine | – |
+| Notch, Zwischenablage, Quick Tools, Later | keine | – |
+| Kalender | Kalender (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Kalender → Notchy → „Vollzugriff“ |
 | Timer | Mitteilungen (optional) | Wird beim ersten Start eines Timers abgefragt. Ohne Erlaubnis gibt es trotzdem Ton und den aufgeklappten Notch. |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
 | Erinnerungen | Erinnerungen (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Erinnerungen → Notchy → „Vollzugriff“ |
@@ -271,7 +308,8 @@ Sources/Notchy/
     Clipboard/                # Zwischenablage-Tab
     Screenshot/               # Aufnahme (screencapture) + Tab
       Editor/                 # Editor-Fenster, Markierungen, Export
-    FileTools/                # File Tools (Aktionen, Bild-/Dokument-Werkzeuge, Tab)
+    FileTools/                # Quick Tools (Datei- und Text-Aktionen, Bild-/Dokument-Werkzeuge, Tab)
+    Calendar/                 # Kalender über EventKit, Ankündigung im Notch
     Reminders/                # Erinnerungen über EventKit
     Music/                    # Musik-Steuerung (AppleScript, Medientasten)
     Timer/                    # Countdown-Timer

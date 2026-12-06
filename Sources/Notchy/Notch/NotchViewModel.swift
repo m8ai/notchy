@@ -21,7 +21,23 @@ final class NotchViewModel: ObservableObject {
     @Published var isHoverSuppressed = false
 
     /// Live-Anzeige im zugeklappten Zustand; der Notch wird dafür etwas breiter.
-    @Published var activity: NotchActivity?
+    /// Gesetzt über `setActivity(_:source:priority:)`, angezeigt wird die mit der höchsten Priorität.
+    @Published private(set) var activity: NotchActivity?
+    private var activities: [String: (priority: Int, activity: NotchActivity)] = [:]
+
+    /// Live-Anzeige einer Quelle setzen oder entfernen (nil). Höhere Priorität gewinnt
+    /// (Timer 10, Kalender 5).
+    func setActivity(_ activity: NotchActivity?, source: String, priority: Int) {
+        if let activity {
+            activities[source] = (priority, activity)
+        } else {
+            activities[source] = nil
+        }
+        let winner = activities.values.max { $0.priority < $1.priority }?.activity
+        if self.activity != winner {
+            self.activity = winner
+        }
+    }
 
     /// Vom NotchController gesetzt
     var collapseHandler: (() -> Void)?

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Zustand des File-Tools-Tabs: abgelegte Dateien → Aktion wählen → Ergebnis.
+/// Zustand des Quick-Tools-Tabs: abgelegte Dateien oder Text/Link → Aktion wählen → Ergebnis.
 @MainActor
 final class FileToolsModel: ObservableObject {
     static let shared = FileToolsModel()
@@ -11,6 +11,9 @@ final class FileToolsModel: ObservableObject {
     static let compressLevelKey = "fileToolsCompressLevel"
 
     @Published private(set) var files: [URL] = []
+    /// Abgelegter Text oder Link (statt Dateien)
+    @Published private(set) var text: String?
+    @Published private(set) var lastTextAction: TextAction?
     /// Aktion, deren Einstellungen gerade gezeigt werden
     @Published var pendingAction: FileAction?
     @Published private(set) var isRunning = false
@@ -25,7 +28,7 @@ final class FileToolsModel: ObservableObject {
     // MARK: Dateien
 
     func add(_ urls: [URL]) {
-        if hasResult { reset() }
+        if hasResult || text != nil { reset() }
         for url in urls where !files.contains(url) {
             files.append(url)
         }
@@ -33,12 +36,14 @@ final class FileToolsModel: ObservableObject {
 
     func reset() {
         files = []
+        text = nil
         backToActions()
     }
 
     func backToActions() {
         pendingAction = nil
         lastAction = nil
+        lastTextAction = nil
         results = []
         message = nil
         problems = []
@@ -59,6 +64,58 @@ final class FileToolsModel: ObservableObject {
             pendingAction = action
         } else {
             run(action)
+        }
+    }
+
+    // MARK: Text und Links
+
+    func addText(_ newText: String) {
+        let trimmed = newText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        reset()
+        text = trimmed
+    }
+
+    /// Der Text, falls er genau eine Adresse ist (oder enthält)
+    var textLink: URL? {
+        guard let text else { return nil }
+        return LaterInput(text).url
+    }
+
+    func isAvailable(_ action: TextAction) -> Bool {
+        !action.needsLink || textLink != nil
+    }
+
+    func run(_ action: TextAction) {
+        guard let text, isAvailable(action) else { return }
+        lastTextAction = action
+        problems = []
+        message = nil
+        switch action {
+        case .later:
+            if LaterStore.shared.add(text, kind: nil) != nil {
+                message = "In Later gemerkt"
+            } else {
+                problems.append("Nichts zu merken")
+            }
+        case .copy:
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            message = "Kopiert – \(text.count) Zeichen"
+        case .open:
+            if let url = textLink {
+                NSWorkspace.shared.open(url)
+                message = "Im Browser geöffnet"
+            }
+        case .airDrop:
+            let item: Any = textLink.map { $0 as NSURL } ?? text as NSString
+            guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: [item]) else {
+                problems.append("AirDrop ist nicht verfügbar (WLAN und Bluetooth an?)")
+                return
+            }
+            NSApp.activate(ignoringOtherApps: true)
+            service.perform(withItems: [item])
+            message = "AirDrop geöffnet – Empfänger im Fenster wählen"
         }
     }
 

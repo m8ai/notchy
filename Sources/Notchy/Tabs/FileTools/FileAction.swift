@@ -143,3 +143,30 @@ enum CompressLevel: String, CaseIterable, Identifiable {
     /// „Stark“ verkleinert zusätzlich sehr große Bilder
     var maxLongEdge: Int? { self == .strong ? 2560 : nil }
 }
+
+/// Aktionen für abgelegten Text oder Link
+enum TextAction: String, CaseIterable, Identifiable {
+    case later, copy, open, airDrop
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .later: "In Later speichern"
+        case .copy: "Kopieren"
+        case .open: "Im Browser öffnen"
+        case .airDrop: "AirDrop"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .later: "bookmark"
+        case .copy: "doc.on.doc"
+        case .open: "safari"
+        case .airDrop: "dot.radiowaves.left.and.right"
+        }
+    }
+
+    /// Nur für Links sinnvoll
+    var needsLink: Bool { self == .open }
+}

@@ -1,6 +1,7 @@
 import AppKit
 import ImageIO
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct FileToolsTabView: View {
     @ObservedObject private var model = FileToolsModel.shared
@@ -9,12 +10,24 @@ struct FileToolsTabView: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color.white.opacity(isTargeted ? 0.12 : (model.files.isEmpty ? 0.04 : 0)))
+                .fill(Color.white.opacity(isTargeted ? 0.12 : (isEmpty ? 0.04 : 0)))
             RoundedRectangle(cornerRadius: 12)
-                .strokeBorder(Color.white.opacity(isTargeted ? 0.7 : (model.files.isEmpty ? 0.18 : 0)),
+                .strokeBorder(Color.white.opacity(isTargeted ? 0.7 : (isEmpty ? 0.18 : 0)),
                               style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
 
-            if model.files.isEmpty {
+            if let text = model.text {
+                VStack(spacing: 10) {
+                    TextStrip(text: text, isLink: model.textLink != nil) { model.reset() }
+                    Group {
+                        if model.hasResult {
+                            ResultView(model: model)
+                        } else {
+                            textActionGrid
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
+            } else if model.files.isEmpty {
                 emptyState
             } else {
                 VStack(spacing: 10) {
@@ -34,23 +47,20 @@ struct FileToolsTabView: View {
                 }
             }
         }
-        .dropDestination(for: URL.self) { urls, _ in
-            let files = urls.filter(\.isFileURL)
-            guard !files.isEmpty else { return false }
-            withAnimation(.easeOut(duration: 0.15)) { model.add(files) }
-            return true
-        } isTargeted: { isTargeted = $0 }
+        .onDrop(of: [.fileURL, .url, .plainText], isTargeted: $isTargeted, perform: handleDrop)
         .animation(.easeOut(duration: 0.15), value: model.pendingAction)
         .animation(.easeOut(duration: 0.15), value: model.hasResult)
     }
+
+    private var isEmpty: Bool { model.files.isEmpty && model.text == nil }
 
     private var emptyState: some View {
         VStack(spacing: 6) {
             Image(systemName: "arrow.down.doc")
                 .font(.system(size: 24))
-            Text("Dateien hierher ziehen")
+            Text("Dateien, Text oder Links hierher ziehen")
                 .font(.system(size: 13, weight: .semibold))
-            Text("Danach: Konvertieren, Resize, Komprimieren, Text kopieren, PDF, AirDrop, ZIP")
+            Text("Dateien: Konvertieren, Resize, Komprimieren, Text kopieren, PDF, AirDrop, ZIP\nText und Links: In Later speichern, Kopieren, Öffnen, AirDrop")
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.45))
                 .multilineTextAlignment(.center)
@@ -68,10 +78,72 @@ struct FileToolsTabView: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
         return LazyVGrid(columns: columns, spacing: 8) {
             ForEach(FileAction.allCases) { action in
-                ActionTile(action: action, isAvailable: model.isAvailable(action)) {
+                ActionTile(title: action.title, systemImage: action.systemImage,
+                           isAvailable: model.isAvailable(action),
+                           unavailableHint: "„\(action.title)“ ist nur für \(action.accepts)") {
                     model.choose(action)
                 }
             }
+        }
+    }
+
+    private var textActionGrid: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
+        return LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(TextAction.allCases) { action in
+                ActionTile(title: action.title, systemImage: action.systemImage,
+                           isAvailable: model.isAvailable(action),
+                           unavailableHint: "„\(action.title)“ geht nur mit einem Link") {
+                    withAnimation(.easeOut(duration: 0.15)) { model.run(action) }
+                }
+            }
+        }
+    }
+
+    // MARK: Ablegen
+
+    /// Dateien → Datei-Aktionen; sonst Link oder Text → Text-Aktionen
+    private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
+        let fileProviders = providers.filter { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
+        if !fileProviders.isEmpty {
+            Task { @MainActor in
+                var urls: [URL] = []
+                for provider in fileProviders {
+                    if let url = await Self.loadURL(provider), url.isFileURL { urls.append(url) }
+                }
+                guard !urls.isEmpty else { return }
+                withAnimation(.easeOut(duration: 0.15)) { model.add(urls) }
+            }
+            return true
+        }
+        if let provider = providers.first(where: { $0.canLoadObject(ofClass: URL.self) }) {
+            Task { @MainActor in
+                if let url = await Self.loadURL(provider) {
+                    withAnimation(.easeOut(duration: 0.15)) { model.addText(url.absoluteString) }
+                }
+            }
+            return true
+        }
+        if let provider = providers.first(where: { $0.canLoadObject(ofClass: String.self) }) {
+            Task { @MainActor in
+                if let text = await Self.loadString(provider) {
+                    withAnimation(.easeOut(duration: 0.15)) { model.addText(text) }
+                }
+            }
+            return true
+        }
+        return false
+    }
+
+    private static func loadURL(_ provider: NSItemProvider) async -> URL? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in continuation.resume(returning: url) }
+        }
+    }
+
+    private static func loadString(_ provider: NSItemProvider) async -> String? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadObject(ofClass: String.self) { text, _ in continuation.resume(returning: text) }
         }
     }
 
@@ -130,6 +202,37 @@ private struct FileStrip: View {
     }
 }
 
+// MARK: Textleiste
+
+private struct TextStrip: View {
+    let text: String
+    let isLink: Bool
+    let onClear: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: isLink ? "link" : "text.alignleft")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(isLink ? .blue : .white.opacity(0.7))
+                .frame(width: 26, height: 26)
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.08)))
+            Text(text)
+                .font(.system(size: 12))
+                .lineLimit(2)
+                .truncationMode(.middle)
+                .foregroundStyle(.white.opacity(0.9))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onClear) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 13))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.white.opacity(0.45))
+            .help("Text entfernen")
+        }
+    }
+}
+
 private struct FileThumbnail: View {
     let url: URL
     let size: CGFloat
@@ -160,20 +263,23 @@ private struct FileThumbnail: View {
 // MARK: Aktionen
 
 private struct ActionTile: View {
-    let action: FileAction
+    let title: String
+    let systemImage: String
     let isAvailable: Bool
+    let unavailableHint: String
     let onTap: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 5) {
-                Image(systemName: action.systemImage)
+                Image(systemName: systemImage)
                     .font(.system(size: 17))
                     .frame(height: 20)
-                Text(action.title)
+                Text(title)
                     .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
@@ -185,7 +291,7 @@ private struct ActionTile: View {
         .disabled(!isAvailable)
         .opacity(isAvailable ? 1 : 0.3)
         .onHover { hovering = $0 }
-        .help(isAvailable ? action.title : "„\(action.title)“ ist nur für \(action.accepts)")
+        .help(isAvailable ? title : unavailableHint)
     }
 }
 
@@ -268,6 +374,7 @@ private struct OptionsView: View {
 
 private struct ResultView: View {
     @ObservedObject var model: FileToolsModel
+    @EnvironmentObject private var notch: NotchViewModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -301,8 +408,11 @@ private struct ResultView: View {
             Spacer(minLength: 0)
             HStack {
                 Button("Weitere Aktion") { model.backToActions() }
+                if model.lastTextAction == .later {
+                    Button("Later öffnen") { notch.requestExpand(tabID: LaterStore.tabID) }
+                }
                 Spacer()
-                Button("Neue Dateien") { model.reset() }
+                Button(model.text == nil ? "Neue Dateien" : "Fertig") { model.reset() }
             }
             .controlSize(.small)
         }

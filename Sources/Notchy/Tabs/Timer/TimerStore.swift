@@ -254,9 +254,7 @@ final class TimerStore: NSObject, ObservableObject {
         case .finished:
             NotchActivity(systemImage: "bell.fill", text: "Fertig", tint: .red, isAlert: true)
         }
-        if notch.activity != activity {
-            notch.activity = activity
-        }
+        notch.setActivity(activity, source: "timer", priority: 10)
     }
 
     // MARK: Speichern (läuft nach Neustart weiter)

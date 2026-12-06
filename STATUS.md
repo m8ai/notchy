@@ -12,8 +12,9 @@ die Notch und damit unsichtbar. Auf Bildschirmen ohne Notch erscheint oben mitti
 schwarze Pille. Kein Dock-Icon, nur ein Menüleisten-Symbol (Einstellungen, Beim Login
 starten, Beenden).
 
-Tabs (Reihenfolge in der Tab-Leiste): **Zwischenablage · Screenshot · File Tools ·
-Erinnerungen · Musik · Timer · Later**
+Tabs (Reihenfolge in der Tab-Leiste): **Zwischenablage · Screenshot · Quick Tools ·
+Kalender · Erinnerungen · Musik · Timer · Later** (Standard; der Nutzer kann sie in den
+Einstellungen ändern)
 
 ## 2. Absprachen mit dem Nutzer
 
@@ -67,11 +68,13 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--pin-open` | Notch angeheftet offen starten (für Screenshots der Oberfläche) |
 | `--open-settings` | Einstellungsfenster öffnen (Fenster-ID per `CGWindowListCopyWindowInfo`, dann `screencapture -l <id>`) |
 | `-tabOrder <ids>` | Tab-Reihenfolge nur für diesen Start, z. B. `later,timer,clipboard` |
-| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools`, `reminders`, `music`, `timer`, `later` |
+| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools` (= Quick Tools), `calendar`, `reminders`, `music`, `timer`, `later` |
 | `--open-editor <bild>` | Bild direkt im Screenshot-Editor öffnen |
 | `--editor-selftest <ein> <aus>` | alle Markierungen + 3 Exporte (schlicht, verschönert, JPEG), dann beenden |
-| `--stage <dateien …>` | Dateien im File-Tools-Tab ablegen |
-| `--filetool <aktion> <dateien …>` | File-Tools-Aktion ausführen, Ergebnis ausgeben, beenden |
+| `--stage <dateien …>` | Dateien im Quick-Tools-Tab ablegen |
+| `--stage-text <text>` | Text/Link im Quick-Tools-Tab ablegen |
+| `--filetool <aktion> <dateien …>` | Quick-Tools-Dateiaktion ausführen, Ergebnis ausgeben, beenden |
+| `--calendar-demo` | Kalender mit Beispielterminen (einer in 8 Min → Ankündigung), liest den echten Kalender nicht |
 | `--timer <dauer>` | Timer starten (`8s`, `7:30`, `5`) |
 | `--parse-durations <a> <b> …` | Zeit-Eingaben auswerten, ausgeben, beenden |
 | `--later-demo` | Later mit Beispieldaten, speichert nichts (echte Einträge bleiben unberührt) |
@@ -91,7 +94,7 @@ Notchy wieder normal starten (`open build/Notchy.app`).
 
 ```
 Package.swift                       # ein executableTarget „Notchy“
-Support/Info.plist                  # Version 1.0, Copyright, LSUIElement, Icon, Usage-Texte (Erinnerungen, Apple Events)
+Support/Info.plist                  # Version 1.0, Copyright, LSUIElement, Icon, Usage-Texte (Erinnerungen, Kalender, Apple Events)
 Support/AppIcon.icns                # App-Icon (großes schwarzes „N“ auf Violett-Blau-Verlauf); neu zeichnen mit scripts/make-icon.sh (make-icon.swift)
 scripts/build.sh                    # Build → .app-Bundle → Signatur → optional install/run
 Sources/Notchy/
@@ -115,14 +118,15 @@ Sources/Notchy/
   Timer (0,1 s), ob die Maus den Bereich verlässt. Danach wird nach 0,25 s zugeklappt.
   Aufklapp-Verzögerung einstellbar (Standard 0,1 s).
 - Beim Ziehen auf den Notch prüft ein Timer (0,15 s) das Drag-Pasteboard. Bei Dateien
-  öffnet sich der Notch mit dem ersten Tab, der `acceptsFileDrops` hat (File Tools), bei
-  Links oder Text mit dem ersten, der `acceptsLinkDrops` hat (Later).
+  öffnet sich der Notch mit dem ersten Tab, der `acceptsFileDrops` hat, bei Links oder
+  Text mit dem ersten, der `acceptsLinkDrops` hat. Beides ist Quick Tools.
 - `NotchViewModel`:
   - `requestCollapse()` / `requestExpand(tabID:)`: Tabs können den Notch zu- oder aufklappen.
   - `isHoverSuppressed`: kein Aufklappen per Hover, z. B. während der Screenshot-Auswahl.
   - `isPinned`: Notch bleibt offen.
 - **Live-Anzeige** (`NotchViewModel.activity`): zugeklappt wird der Notch um 2 × 62 pt
-  breiter und zeigt links ein Symbol, rechts einen kurzen Text. Genutzt vom Timer.
+  breiter und zeigt links ein Symbol, rechts einen kurzen Text. Quellen setzen sie mit
+  `setActivity(_:source:priority:)`, die höchste Priorität gewinnt: Timer 10, Kalender 5.
 - Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
 - **Tab-Reihenfolge:** `TabRegistry.ordered(_:)` sortiert nach `tabOrder` (kommagetrennte
   IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu. Ziehen in den
@@ -145,6 +149,7 @@ einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles De
 | Was | Wo |
 | --- | --- |
 | Zwischenablage-Verlauf | `~/Library/Application Support/Notchy/Clipboard/` (`history.json` + `Images/*.png`) |
+| Ausgeblendete Kalender, Ankündigung an/aus | UserDefaults `calendarHidden`, `calendarLiveActivity` |
 | Later-Einträge | `~/Library/Application Support/Notchy/Later/items.json` |
 | Screenshot-Originale (letzte 12) | `~/Library/Application Support/Notchy/Screenshots/` |
 | Editor-Exporte zum Ziehen/Teilen | `$TMPDIR/Notchy-Export/` |
@@ -161,7 +166,8 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | Zwischenablage | 50 Einträge Text + Bilder, Suche, Klick kopiert, bleibt erhalten, Passwort-Manager ignoriert | Polling `changeCount` 0,5 s | ✅ |
 | Screenshot | Bereich/Fenster/Bildschirm, letzte 12 Aufnahmen | `/usr/sbin/screencapture` | ✅ |
 | Screenshot-Editor v2 | Auswählen/Verschieben, Pfeil, Linie, Rechteck, Ellipse, Stift, Textmarker, Text, Nummern, Weichzeichnen, Verpixeln, Zuschneiden, 9 Farben, S/M/L, Undo/Redo; Verschönern (Format, Hintergrund, Abstand, Ecken, Schatten, Neigung, Fensterrahmen); Export PNG/JPEG 1x/2x, Teilen, Bild ziehen | SwiftUI Canvas + ImageRenderer, CoreImage | 🧪 Export & Darstellung · ⚠️ Mausbedienung, Teilen, Bild ziehen |
-| File Tools | Konvertieren (PNG/JPG/HEIC), Resize, Komprimieren (Bilder + PDF), Text kopieren (OCR), PDF erstellen, AirDrop, ZIP | ImageIO, Vision, PDFKit, `ditto`, NSSharingService | 🧪 alles außer AirDrop · ⚠️ Optionsansicht, AirDrop |
+| Quick Tools (früher File Tools; intern weiter `FileTools*`, ID `filetools`) | Dateien: Konvertieren (PNG/JPG/HEIC), Resize, Komprimieren (Bilder + PDF), Text kopieren (OCR), PDF erstellen, AirDrop, ZIP; Text/Links: In Later speichern, Kopieren, Im Browser öffnen, AirDrop | ImageIO, Vision, PDFKit, `ditto`, NSSharingService | Dateien ✅ · Text/Links 🧪 Ansicht · ⚠️ Ziehen von Text, Text-Aktionen |
+| Kalender | nächste 7 Tage, ganztägig/laufend/bald, Beitreten (Zoom, Teams, Meet, Webex, FaceTime …), Kalender ausblenden, Termin öffnen, Ankündigung im zugeklappten Notch 15 Min vorher | EventKit (nur lesen) | 🧪 Ansicht + Ankündigung mit Beispielterminen · ⚠️ echter Kalender, Berechtigung |
 | Erinnerungen | Listen, offene Einträge, abhaken, neu (mit Datum), löschen | EventKit | ✅ |
 | Musik | Titel, Cover, Fortschritt, Zurück/Play/Weiter; Apple Music, Spotify, Tidal | AppleScript + verteilte Benachrichtigungen; Tidal: Fenstertitel + Medientasten | ⚠️ (nur Ansicht ohne Player 🧪) |
 | Timer | Schnellwahl, freie Eingabe, Pause, +1 Min, Alarm (Ton, Mitteilung, Notch klappt auf), Restzeit im zugeklappten Notch, übersteht Neustart | `Date`-basiert, UNUserNotificationCenter | 🧪 Ablauf & Live-Anzeige · ⚠️ Knöpfe, Mitteilung |
@@ -173,6 +179,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | --- | --- | --- |
 | Screenshot, Tidal-Titel | Bildschirm- & Systemaudioaufnahme | erteilt |
 | Erinnerungen | Erinnerungen (Vollzugriff) | erteilt |
+| Kalender | Kalender (Vollzugriff) | noch nicht gefragt |
 | Musik (Music, Spotify) | Automation | unbekannt |
 | Musik (Tidal-Steuerung) | Bedienungshilfen | unbekannt |
 | Timer | Mitteilungen | unbekannt |
@@ -181,8 +188,11 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 - **Tab-Leiste:** Sie liegt unter der Kamera und ist 548 pt breit. Darin haben etwa
   13 Tabs Platz (je 34 pt plus die Kapsel des aktiven Tabs).
-- **Later:** Ziehen von Text öffnet den Notch mit Later, auch wenn man nur zufällig
-  markierten Text über den Notch zieht. Kein Export, keine Erinnerung an gemerkte Links.
+- **Quick Tools:** Ziehen von Text öffnet den Notch auch, wenn man nur zufällig
+  markierten Text über den Notch zieht.
+- **Later:** Kein Export, keine Erinnerung an gemerkte Links.
+- **Kalender:** nur lesen, kein Anlegen von Terminen. „Termin öffnen“ nutzt die
+  inoffizielle Adresse `ical://ekevent/…`; klappt das nicht, öffnet sich nur die App.
 - **Tidal:** Das Titelformat im Fenstertitel („Titel - Interpret“) ist eine Annahme und
   ungeprüft. Medientasten gehen an die App, die zuletzt abgespielt hat. Für Tidal gibt es
   kein Cover, kein Album und keinen Fortschritt.
@@ -216,6 +226,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `7626bfc` | Version 1.0, App-Icon, Info-Bereich und Tab-Reihenfolge in den Einstellungen |
 | `f5f0669` | Icon: großes schwarzes „N“ auf dem Verlauf; „© Alexander Mate“ in den Einstellungen |
 | `b6224c5` | Tab-Reihenfolge: Ziehen repariert (draggable/dropDestination statt onMove) |
+| _nächster_ | File Tools heißt Quick Tools und nimmt Text/Links an (u. a. „In Later speichern“); Kalender-Tab mit Ankündigung im Notch |
 
 ## 10. Offene Fragen an den Nutzer
 
@@ -226,7 +237,7 @@ Nutzer später beantworten._
    (macOS 27.2), ohne externen Monitor**. Pille und Mehrbildschirm-Fälle haben keine
    Priorität.
 2. **Ungetestetes:** Funktionieren Musik (inkl. Tidal), Timer-Knöpfe und -Mitteilung,
-   File Tools (Optionsansicht, AirDrop) und die Mausbedienung im neuen Editor? →
+   Quick Tools (Optionsansicht, AirDrop) und die Mausbedienung im neuen Editor? →
 3. **Nächste Schritte:** Was steht als Nächstes an (neue Tabs, Verbesserungen, Fehler)? →
 4. ~~**Kopfzeile**~~ → beantwortet 6.12.2026: zweizeilig nach Vorlage des Nutzers (Titel
    fett neben der Kamera, Tab-Leiste mit Kapsel für den aktiven Tab darunter).

@@ -12,6 +12,8 @@ import SwiftUI
 ///   --filetool <aktion> <dateien …> File-Tools-Aktion ausführen, Ergebnis ausgeben, beenden
 ///                                  Aktionen: convert, resize, compress, copyText, makePDF, zip
 ///                                  (Optionen z. B. `-fileToolsConvertFormat heic -fileToolsResizePreset half`)
+///   --stage-text <text>            Text/Link im Quick-Tools-Tab ablegen
+///   --calendar-demo                Kalender mit Beispielterminen (kein Zugriff auf den echten Kalender)
 ///   --later-demo                   Later-Tab mit Beispieldaten, nichts wird gespeichert
 ///   --later-parse <a> <b> …        Later-Schnelleingaben auswerten, ausgeben, beenden
 ///   --later-add <eingabe>          Eingabe im Demo-Speicher merken, Titel laden, Ergebnis ausgeben, beenden
@@ -56,6 +58,9 @@ enum DebugHooks {
                     exit(0)
                 }
             }
+        }
+        if let i = args.firstIndex(of: "--stage-text"), i + 1 < args.count {
+            FileToolsModel.shared.addText(args[i + 1])
         }
         if let i = args.firstIndex(of: "--stage") {
             FileToolsModel.shared.add(args[(i + 1)...].filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) })

@@ -117,7 +117,7 @@ final class NotchController {
 
     private enum DragKind { case files, linkOrText }
 
-    /// Was gerade gezogen wird: Dateien (→ File Tools) oder Links/Text (→ Later)
+    /// Was gerade gezogen wird: Dateien oder Links/Text (beides → Quick Tools)
     private var activeDrag: DragKind? {
         guard NSEvent.pressedMouseButtons & 1 != 0 else { return nil }
         let pb = NSPasteboard(name: .drag)
