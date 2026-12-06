@@ -199,7 +199,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `76208ec` | Timer-Tab mit Live-Anzeige im Notch |
 | `a3763a4` | Screenshot-Editor ausgebaut (Werkzeuge, Verschönern, Export) |
 | `7a42b3a`, `aa322db` | STATUS.md und CLAUDE.md, Zielgerät eingetragen |
-| _nächster_ | Later-Tab (Links, Notizen, Ideen mit Tags), Tab-Symbole passen sich der Breite an |
+| `686473e` | Later-Tab (Links, Notizen, Ideen mit Tags), Tab-Symbole passen sich der Breite an |
 
 ## 10. Offene Fragen an den Nutzer
 
