@@ -67,6 +67,21 @@ Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“. So s
 (`codesign --options runtime`, `xcrun notarytool`, `xcrun stapler`). Dann entfällt der
 Schritt.
 
+## Vorstellungsvideo
+
+```bash
+scripts/make-video.sh          # nimmt build/Notchy-Vorstellung.mp4 auf (1080p, ca. 56 s, ohne Ton)
+scripts/make-video.sh --dry    # Probelauf: nur Screenshots nach build/video-dry/
+```
+
+Das Skript zeigt Notchy mit Beispieldaten (Later, Timer, Kalender, Quick Tools per echtem
+Datei-Drag) mit Titeln und Untertiteln. Während des Laufs (gut 1 Minute) Maus und Tastatur
+nicht benutzen, denn das Skript steuert die Maus. Ein eigener Hintergrund verdeckt Fenster
+und Menüleiste. Ist er nicht sichtbar (z. B. wenn eine App im Vollbild läuft), bricht das
+Skript ab, ohne etwas zu speichern. Die Einstellungen werden vorher gesichert und danach
+wiederhergestellt. Der Demo-Timer wird am Ende abgebrochen. Die Klickpunkte in
+`scripts/make-video.swift` sind auf das MacBook Air 13" und das aktuelle Layout abgestimmt.
+
 ## Starten
 
 ```bash
@@ -325,6 +340,7 @@ Support/Info.plist            # Bundle-Infos (Version, LSUIElement, Usage-Texte)
 Support/AppIcon.icns          # App-Icon (+ AppIcon-1024.png als Vorschau)
 scripts/build.sh              # baut build/Notchy.app
 scripts/make-dmg.sh           # baut build/Notchy-<Version>.dmg zum Weitergeben
+scripts/make-video.sh         # nimmt das Vorstellungsvideo auf (Ablauf: make-video.swift)
 scripts/make-icon.sh          # zeichnet das Icon neu (make-icon.swift)
 Sources/Notchy/
   App/                        # Einstieg, Menüleiste, Einstellungen, Login-Item

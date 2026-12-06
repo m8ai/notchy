@@ -58,6 +58,7 @@ scripts/build.sh                 # baut build/Notchy.app (Release, signiert)
 scripts/build.sh --run           # bauen und neu starten
 scripts/build.sh --install --run # nach /Applications kopieren (für „Beim Login starten“)
 scripts/make-dmg.sh              # Universal-Build (arm64 + x86_64) → build/Notchy-<Version>.dmg
+scripts/make-video.sh [--dry]    # Vorstellungsvideo → build/Notchy-Vorstellung.mp4 (steuert die Maus!)
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build   # nur kompilieren
 ```
 
@@ -229,6 +230,11 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   brauchen „Dennoch öffnen“ (steht in `Installation.txt`). Die Intel-Variante ist gebaut,
   aber auf keinem Intel-Mac getestet. Die versteckten Startoptionen sind auch im DMG-Build
   enthalten (nur per Kommandozeile erreichbar).
+- **Vorstellungsvideo:** Die Klickpunkte in `scripts/make-video.swift` sind fest, relativ zur
+  Bildschirmmitte und für 1710 × 1112 pt gemessen. Nach Layout-Änderungen erst
+  `--dry` laufen lassen und die Screenshots prüfen. Schutz: Ist der eigene Hintergrund nicht
+  sichtbar (Vollbild-App, anderer Schreibtisch), bricht es ab und verwirft die Aufnahme.
+  Mitteilungsbanner oben rechts könnten am rechten Rand ins Bild ragen.
 - **Kein globales Tastenkürzel** (z. B. für Screenshot oder Notch öffnen).
 - **„Beim Login starten“** funktioniert nur zuverlässig aus `/Applications`
   (`scripts/build.sh --install`).
@@ -258,6 +264,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `715ddde` | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
 | `f77262a` | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
 | `94b1c28` | DMG zum Weitergeben: `scripts/make-dmg.sh`, Universal-Build, Installationshinweis |
+| _nächster_ | Vorstellungsvideo: `scripts/make-video.sh` (Aufnahme mit Beispieldaten, Titel, Untertitel, echter Datei-Drag) |
 
 ## 10. Offene Fragen an den Nutzer
 
