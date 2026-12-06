@@ -42,5 +42,8 @@ enum TabRegistry {
         NotchTab(id: "reminders", title: "Erinnerungen", systemImage: "checklist") {
             AnyView(RemindersTabView())
         },
+        NotchTab(id: "music", title: "Musik", systemImage: "music.note") {
+            AnyView(MusicTabView())
+        },
     ]
 }

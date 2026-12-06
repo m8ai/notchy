@@ -18,7 +18,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Screenshot + Editor (Pfeil, Rechteck, Stift, Text, Zuschneiden) | ✅ |
 | Dateikonvertierung (Bilder, Video → MP4, Audio → M4A/MP3) | ✅ |
 | Erinnerungen (anzeigen, abhaken, neu anlegen) | ✅ |
-| Musik (Apple Music, Spotify, Tidal) | geplant |
+| Musik (Apple Music, Spotify, Tidal) | ✅ |
 
 ## Bauen
 
@@ -114,6 +114,19 @@ Transparente Bilder werden für JPG auf Weiß gelegt.
   den Papierkorb beim Überfahren.
 - Änderungen aus der Erinnerungen-App oder vom iPhone erscheinen automatisch.
 
+### Musik
+
+- Zeigt Cover, Titel, Interpret, Album und Fortschritt des Players, der gerade
+  spielt. Laufen mehrere, wählst du oben „Automatisch“ oder einen bestimmten Player.
+- Steuerung: ⏮ Zurück, ⏯ Wiedergabe/Pause, ⏭ Weiter.
+- Läuft kein Player, gibt es Knöpfe zum Starten von Apple Music, Spotify und Tidal.
+- **Apple Music und Spotify** werden per AppleScript gesteuert. Titelwechsel kommen
+  sofort über die Benachrichtigungen der Apps.
+- **Tidal** hat keine Skript-Schnittstelle. Notchy liest den Titel aus dem
+  Fenstertitel („Titel - Interpret“) und steuert über die Medientasten. Die gehen an
+  die App, die zuletzt abgespielt hat. Fortschritt, Cover und Album gibt es bei Tidal
+  nicht, und Play/Pause zeigt ein neutrales ⏯ statt des genauen Zustands.
+
 ### Versteckte Testoptionen
 
 ```bash
@@ -130,10 +143,11 @@ build/Notchy.app/Contents/MacOS/Notchy -convertImageFormat webp --convert a.heic
 | Notch, Zwischenablage, Konvertierung | keine | – |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
 | Erinnerungen | Erinnerungen (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Erinnerungen → Notchy → „Vollzugriff“ |
-| Musik (geplant) | Automation für Music / Spotify / Tidal | Wird beim ersten Steuern abgefragt; sonst Datenschutz & Sicherheit → Automation → Notchy |
+| Musik: Apple Music, Spotify | Automation (Music bzw. Spotify) | Wird beim ersten Öffnen des Tabs abgefragt, während der Player läuft. Sonst: Datenschutz & Sicherheit → Automation → Notchy |
+| Musik: Tidal | Bedienungshilfen (für Medientasten) + Bildschirmaufnahme (für den Titel aus dem Fenstertitel) | Banner im Tab → „Erlauben“, dann unter Datenschutz & Sicherheit → Bedienungshilfen Notchy einschalten |
 
 Die Maus-Erkennung nutzt globale Maus-Monitore und braucht **keine**
-Bedienungshilfen-Berechtigung.
+Bedienungshilfen-Berechtigung. Die braucht nur die Tidal-Steuerung.
 
 ### Berechtigungen dauerhaft behalten (empfohlen)
 
@@ -182,6 +196,7 @@ Sources/Notchy/
       Editor/                 # Editor-Fenster, Markierungen, Export
     Convert/                  # Dateikonvertierung (Formate, Engine, Warteschlange, Tab)
     Reminders/                # Erinnerungen über EventKit
+    Music/                    # Musik-Steuerung (AppleScript, Medientasten)
 ```
 
 ### Neuen Tab hinzufügen
