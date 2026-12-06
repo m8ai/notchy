@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.m8ai.notchy</string>
+	<key>CFBundleName</key>
+	<string>Notchy</string>
+	<key>CFBundleDisplayName</key>
+	<string>Notchy</string>
+	<key>CFBundleExecutable</key>
+	<string>Notchy</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Notchy zeigt deine Erinnerungen im Notch an und lässt dich sie abhaken oder neue anlegen.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Notchy steuert Apple Music, Spotify oder Tidal (aktueller Titel, Play/Pause, Weiter).</string>
+</dict>
+</plist>
