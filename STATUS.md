@@ -1,0 +1,204 @@
+# Notchy – Projektstatus
+
+> Arbeitsdokument für die Weiterentwicklung. Wird bei jedem Schritt mit aktualisiert.
+> Stand: 6. Dezember 2026 · letzter Commit vor dieser Datei: `a3763a4`
+
+## 1. Was ist Notchy?
+
+Eine private macOS-App (kein App Store, keine Verteilung) für **einen Nutzer**. Ein
+schwarzer Bereich um die MacBook-Notch klappt beim Überfahren mit der Maus auf
+(600 × 300 pt) und enthält Alltags-Tools in Tabs. Zugeklappt ist er genau so groß wie
+die Notch und damit unsichtbar. Auf Bildschirmen ohne Notch erscheint oben mittig eine
+schwarze Pille. Kein Dock-Icon, nur ein Menüleisten-Symbol (Einstellungen, Beim Login
+starten, Beenden).
+
+Tabs (Reihenfolge in der Kopfzeile): **Zwischenablage · Screenshot · File Tools ·
+Erinnerungen · Musik · Timer**
+
+## 2. Absprachen mit dem Nutzer
+
+- **Sprache:** Deutsch, in UI, README, Kommentaren, Commits und im Chat.
+- **Vorgehen:** Schritt für Schritt. **Pro Schritt ein Commit**, danach testet der
+  Nutzer auf seinem Mac und meldet Fehler.
+- **Pushen nur nach Rückfrage.** Nach jedem Commit fragen: „Erst testen oder gleich
+  pushen?“
+- **Keine Fremdbibliotheken**, wenn es ohne geht. Aktuell kommt alles aus macOS selbst.
+  Externe Programme wie ffmpeg wurden wieder entfernt.
+- **Nicht nötig:** App-Store-Tauglichkeit, Notarisierung, Lokalisierung.
+- **Keine echten Nutzerdaten anfassen,** wenn es sich vermeiden lässt: keine Test-Erinnerungen
+  anlegen, keine Musik abspielen, keine AirDrop-Übertragung starten. Für Tests gibt es
+  versteckte Startoptionen (siehe 4).
+- Im Repo stand anfangs eine parallel entstandene Fassung (`0b1446f`). Der Nutzer hat
+  entschieden, diese Fassung zu verwerfen. Sie ist gelöscht und nicht mehr relevant.
+
+## 3. Umgebung
+
+| Was | Wert |
+| --- | --- |
+| Repo | `github.com/m8ai/notchy`, Branch `main` (einziger Branch) |
+| Lokaler Ordner | `~/Documents/Claude/Notchy` |
+| Git-Autor (nur in diesem Repo) | `Alexander Mate <m8ai@users.noreply.github.com>` (bewusst die noreply-Adresse) |
+| Push | über `gh` (Homebrew, angemeldet als `m8ai`), `PATH` muss `/opt/homebrew/bin` enthalten |
+| Entwicklungs-Mac | MacBook Air M4 (Mac16,12), macOS 27.2, Bildschirm 1710 × 1112 pt, Notch 208 × 37,5 pt |
+| Swift | 6.4, Package im Swift-5-Sprachmodus (`swift-tools-version:5.10`), Ziel macOS 14+ |
+| Xcode | `/Applications/Xcode.app` (27.2), wird nur als Toolchain genutzt, nicht als GUI |
+| Signatur | selbst signiertes Zertifikat **„Notchy Dev“** im Schlüsselbund, damit Berechtigungen Neu-Builds überleben |
+| Bundle-ID | `com.m8ai.notchy` |
+
+**Wichtig:** `xcode-select` zeigt auf die Command Line Tools. Denen fehlt das
+SwiftUI-Makro-Plugin (`@State` scheitert). Deshalb immer mit
+`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` bauen. `scripts/build.sh`
+macht das automatisch.
+
+## 4. Bauen, starten, testen
+
+```bash
+scripts/build.sh                 # baut build/Notchy.app (Release, signiert)
+scripts/build.sh --run           # bauen und neu starten
+scripts/build.sh --install --run # nach /Applications kopieren (für „Beim Login starten“)
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build   # nur kompilieren
+```
+
+Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
+**versteckte Startoptionen** in `Sources/Notchy/App/DebugHooks.swift`:
+
+| Option | Zweck |
+| --- | --- |
+| `--pin-open` | Notch angeheftet offen starten (für Screenshots der Oberfläche) |
+| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools`, `reminders`, `music`, `timer` |
+| `--open-editor <bild>` | Bild direkt im Screenshot-Editor öffnen |
+| `--editor-selftest <ein> <aus>` | alle Markierungen + 3 Exporte (schlicht, verschönert, JPEG), dann beenden |
+| `--stage <dateien …>` | Dateien im File-Tools-Tab ablegen |
+| `--filetool <aktion> <dateien …>` | File-Tools-Aktion ausführen, Ergebnis ausgeben, beenden |
+| `--timer <dauer>` | Timer starten (`8s`, `7:30`, `5`) |
+| `--parse-durations <a> <b> …` | Zeit-Eingaben auswerten, ausgeben, beenden |
+
+Bewährter Ablauf, um die Oberfläche zu prüfen:
+`open build/Notchy.app --args --pin-open -selectedTab timer` → `screencapture -x` → Bild
+zuschneiden und ansehen. Selbsttests mit `--editor-selftest` / `--filetool` laufen
+direkt über `build/Notchy.app/Contents/MacOS/Notchy …`.
+
+**Nach Tests aufräumen:** einen laufenden Test-Timer löschen
+(`defaults delete com.m8ai.notchy timerEnd`), Test-Einstellungen zurücksetzen, danach
+Notchy wieder normal starten (`open build/Notchy.app`).
+
+## 5. Architektur
+
+```
+Package.swift                       # ein executableTarget „Notchy“
+Support/Info.plist                  # LSUIElement, Usage-Texte (Erinnerungen, Apple Events)
+scripts/build.sh                    # Build → .app-Bundle → Signatur → optional install/run
+Sources/Notchy/
+  App/        main.swift (NSApplication, .accessory), AppDelegate (Start, unsichtbares
+              Hauptmenü für ⌘C/⌘V/⌘Z), StatusItemController (Menüleiste),
+              SettingsWindow, LoginItem (SMAppService), Settings (UserDefaults-Keys),
+              DebugHooks
+  Notch/      NotchPanel (randloses NSPanel über der Menüleiste, nonactivating),
+              NotchController (Position, Maus-Erkennung, Auf-/Zuklappen, Datei-Drag),
+              NotchViewModel (Zustand, Größen, Hover-Bereiche, Live-Anzeige),
+              NotchGeometry (Notch-Maße bzw. Pille), NotchShape, NotchRootView
+  Tabs/       TabRegistry.swift (Liste aller Tabs) + je Tab ein Ordner
+```
+
+**Notch-Mechanik**
+
+- Das Panel hat eine feste Größe (aufgeklappt + Schatten). Zugeklappt hat es
+  `ignoresMouseEvents = true`, damit die Menüleiste darunter bedienbar bleibt.
+- Die Maus wird über globale und lokale Event-Monitore verfolgt (`mouseMoved`, `dragged`).
+  Das braucht **keine** Bedienungshilfen-Berechtigung. Aufgeklappt prüft zusätzlich ein
+  Timer (0,1 s), ob die Maus den Bereich verlässt. Danach wird nach 0,25 s zugeklappt.
+  Aufklapp-Verzögerung einstellbar (Standard 0,1 s).
+- Beim Ziehen einer Datei auf den Notch prüft ein Timer (0,15 s) das Drag-Pasteboard.
+  Der Notch öffnet sich dann mit dem ersten Tab, der `acceptsFileDrops` hat (File Tools).
+- `NotchViewModel`:
+  - `requestCollapse()` / `requestExpand(tabID:)`: Tabs können den Notch zu- oder aufklappen.
+  - `isHoverSuppressed`: kein Aufklappen per Hover, z. B. während der Screenshot-Auswahl.
+  - `isPinned`: Notch bleibt offen.
+- **Live-Anzeige** (`NotchViewModel.activity`): zugeklappt wird der Notch um 2 × 62 pt
+  breiter und zeigt links ein Symbol, rechts einen kurzen Text. Genutzt vom Timer.
+- Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
+
+**Neuen Tab hinzufügen:** Ordner `Sources/Notchy/Tabs/<Name>/` mit SwiftUI-View, dann
+einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles Design
+(weiße Schrift, `Color.white.opacity(…)`-Flächen). ⚠️ Die Kopfzeile ist voll, siehe 8.
+
+**Datenablage**
+
+| Was | Wo |
+| --- | --- |
+| Zwischenablage-Verlauf | `~/Library/Application Support/Notchy/Clipboard/` (`history.json` + `Images/*.png`) |
+| Screenshot-Originale (letzte 12) | `~/Library/Application Support/Notchy/Screenshots/` |
+| Editor-Exporte zum Ziehen/Teilen | `$TMPDIR/Notchy-Export/` |
+| Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory` |
+
+## 6. Funktionen und Teststand
+
+Legende: ✅ vom Nutzer bestätigt · 🧪 von Claude getestet (Selbsttest/Screenshot), vom
+Nutzer noch nicht bestätigt · ⚠️ ungetestet
+
+| Bereich | Inhalt | Technik | Stand |
+| --- | --- | --- | --- |
+| Notch-Fenster | Hover auf/zu, Pille ohne Notch, Anheften, Einstellungen, Login-Start | NSPanel, Event-Monitore, SMAppService | ✅ (Pille ohne Notch ⚠️, Login-Start ⚠️) |
+| Zwischenablage | 50 Einträge Text + Bilder, Suche, Klick kopiert, bleibt erhalten, Passwort-Manager ignoriert | Polling `changeCount` 0,5 s | ✅ |
+| Screenshot | Bereich/Fenster/Bildschirm, letzte 12 Aufnahmen | `/usr/sbin/screencapture` | ✅ |
+| Screenshot-Editor v2 | Auswählen/Verschieben, Pfeil, Linie, Rechteck, Ellipse, Stift, Textmarker, Text, Nummern, Weichzeichnen, Verpixeln, Zuschneiden, 9 Farben, S/M/L, Undo/Redo; Verschönern (Format, Hintergrund, Abstand, Ecken, Schatten, Neigung, Fensterrahmen); Export PNG/JPEG 1x/2x, Teilen, Bild ziehen | SwiftUI Canvas + ImageRenderer, CoreImage | 🧪 Export & Darstellung · ⚠️ Mausbedienung, Teilen, Bild ziehen |
+| File Tools | Konvertieren (PNG/JPG/HEIC), Resize, Komprimieren (Bilder + PDF), Text kopieren (OCR), PDF erstellen, AirDrop, ZIP | ImageIO, Vision, PDFKit, `ditto`, NSSharingService | 🧪 alles außer AirDrop · ⚠️ Optionsansicht, AirDrop |
+| Erinnerungen | Listen, offene Einträge, abhaken, neu (mit Datum), löschen | EventKit | ✅ |
+| Musik | Titel, Cover, Fortschritt, Zurück/Play/Weiter; Apple Music, Spotify, Tidal | AppleScript + verteilte Benachrichtigungen; Tidal: Fenstertitel + Medientasten | ⚠️ (nur Ansicht ohne Player 🧪) |
+| Timer | Schnellwahl, freie Eingabe, Pause, +1 Min, Alarm (Ton, Mitteilung, Notch klappt auf), Restzeit im zugeklappten Notch, übersteht Neustart | `Date`-basiert, UNUserNotificationCenter | 🧪 Ablauf & Live-Anzeige · ⚠️ Knöpfe, Mitteilung |
+
+## 7. Berechtigungen
+
+| Funktion | Berechtigung | Status beim Nutzer |
+| --- | --- | --- |
+| Screenshot, Tidal-Titel | Bildschirm- & Systemaudioaufnahme | erteilt |
+| Erinnerungen | Erinnerungen (Vollzugriff) | erteilt |
+| Musik (Music, Spotify) | Automation | unbekannt |
+| Musik (Tidal-Steuerung) | Bedienungshilfen | unbekannt |
+| Timer | Mitteilungen | unbekannt |
+
+## 8. Bekannte Einschränkungen und offene Punkte
+
+- **Kopfzeile voll:** Links der Notch ist Platz für etwa 6 Tab-Symbole (je 28 pt), aktuell
+  sind es 6. Für einen 7. Tab muss die Tab-Leiste umgebaut werden, z. B. Tabs auf beide
+  Seiten verteilen, schmalere Symbole oder ein „Mehr“-Menü.
+- **Tidal:** Das Titelformat im Fenstertitel („Titel - Interpret“) ist eine Annahme und
+  ungeprüft. Medientasten gehen an die App, die zuletzt abgespielt hat. Für Tidal gibt es
+  kein Cover, kein Album und keinen Fortschritt.
+- **Zwischenablage:** Im Finder kopierte Dateien werden nicht erfasst.
+- **Editor:**
+  - Markierungen lassen sich verschieben, aber nicht in der Größe ändern.
+  - Bereits gesetzter Text kann nicht nachträglich bearbeitet werden.
+  - Bei Neigung ≠ 0 treffen Mausklicks im Vorschaubild nicht exakt.
+  - ⌘C kopiert im Editor immer das Bild, auch während man Text tippt.
+- **Mehrere Bildschirme:** Der Notch sitzt immer auf dem Bildschirm mit Notch, sonst auf
+  dem Hauptbildschirm. Eine Auswahl dafür gibt es nicht.
+- **Kein globales Tastenkürzel** (z. B. für Screenshot oder Notch öffnen).
+- **„Beim Login starten“** funktioniert nur zuverlässig aus `/Applications`
+  (`scripts/build.sh --install`).
+
+## 9. Verlauf
+
+| Commit | Schritt |
+| --- | --- |
+| `a471c57` | Grundgerüst, Notch-Fenster und Zwischenablage-Tab |
+| `67c9a33` | Screenshot-Tab mit Editor |
+| `bfffd1a` | Dateikonvertierung-Tab (Bilder, Video, Audio; später ersetzt) |
+| `c7bf957` | Erinnerungen-Tab |
+| `a3c759b` | Musik-Tab |
+| `4cc0355` | Konvertieren-Tab wird zu „File Tools“ (Audio/Video, WebP-Ausgabe, ffmpeg entfernt) |
+| `76208ec` | Timer-Tab mit Live-Anzeige im Notch |
+| `a3763a4` | Screenshot-Editor ausgebaut (Werkzeuge, Verschönern, Export) |
+
+## 10. Offene Fragen an den Nutzer
+
+_Antworten hier eintragen, damit sie in jeder Sitzung bekannt sind._
+
+1. **Zielgerät:** Gebaut wird auf einem MacBook Air M4 mit macOS 27.2. Am Anfang war von
+   einem MacBook Pro M3 mit macOS 15 die Rede. Läuft Notchy auch dort, und gibt es
+   externe Monitore? →
+2. **Ungetestetes:** Funktionieren Musik (inkl. Tidal), Timer-Knöpfe und -Mitteilung,
+   File Tools (Optionsansicht, AirDrop) und die Mausbedienung im neuen Editor? →
+3. **Nächste Schritte:** Was steht als Nächstes an (neue Tabs, Verbesserungen, Fehler)? →
+4. **Kopfzeile:** Wie sollen weitere Tabs untergebracht werden (siehe 8)? →
+5. **Tastenkürzel:** Gewünscht, z. B. für Screenshot oder Notch öffnen? Welche? →
