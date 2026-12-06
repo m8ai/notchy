@@ -68,7 +68,7 @@ final class NotchViewModel: ObservableObject {
     }
 
     /// Zusätzliche Breite je Seite für die Live-Anzeige (nur bei echter Notch; die Pille ist breit genug)
-    let activityWing: CGFloat = 62
+    let activityWing: CGFloat = 72
 
     /// Größe der zugeklappten Form, mit Live-Anzeige breiter
     var collapsedShapeSize: CGSize {

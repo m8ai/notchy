@@ -37,18 +37,22 @@ struct NotchRootView: View {
 }
 
 /// Inhalt des zugeklappten Notch bei aktiver Live-Anzeige: Symbol links, Text rechts der Kamera.
+/// Beide halten denselben Abstand zum Außenrand, damit nichts an den geschwungenen Ecken klebt.
 struct CollapsedActivityView: View {
     let activity: NotchActivity
     let geometry: NotchGeometry
     let wing: CGFloat
     @State private var blink = false
 
+    /// Abstand von Symbol und Text zum Außenrand der Form (die oberen Ecken schwingen 4 pt ein)
+    static let outerPadding: CGFloat = 13
+
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: activity.systemImage)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(activity.tint)
-                .frame(width: geometry.hasNotch ? wing - 14 : nil)
+                .frame(width: geometry.hasNotch ? wing - Self.outerPadding - 5 : nil, alignment: .leading)
             if geometry.hasNotch {
                 Spacer(minLength: geometry.notchWidth)
             }
@@ -57,9 +61,9 @@ struct CollapsedActivityView: View {
                 .foregroundStyle(activity.tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: geometry.hasNotch ? wing - 10 : nil, alignment: .trailing)
+                .frame(width: geometry.hasNotch ? wing - Self.outerPadding - 5 : nil, alignment: .trailing)
         }
-        .padding(.horizontal, geometry.hasNotch ? 6 : 10)
+        .padding(.horizontal, geometry.hasNotch ? Self.outerPadding : 12)
         .opacity(activity.isAlert && blink ? 0.35 : 1)
         .onAppear { startBlinking() }
         .onChange(of: activity.isAlert) { _, _ in startBlinking() }

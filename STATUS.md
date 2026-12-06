@@ -129,7 +129,7 @@ Sources/Notchy/
   - `requestCollapse()` / `requestExpand(tabID:)`: Tabs können den Notch zu- oder aufklappen.
   - `isHoverSuppressed`: kein Aufklappen per Hover, z. B. während der Screenshot-Auswahl.
   - `isPinned`: Notch bleibt offen.
-- **Live-Anzeige** (`NotchViewModel.activity`): zugeklappt wird der Notch um 2 × 62 pt
+- **Live-Anzeige** (`NotchViewModel.activity`): zugeklappt wird der Notch um 2 × 72 pt
   breiter und zeigt links ein Symbol, rechts einen kurzen Text. Quellen setzen sie mit
   `setActivity(_:source:priority:)`, die höchste Priorität gewinnt: Timer 10, Kalender 5.
 - Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
@@ -265,6 +265,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `f77262a` | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
 | `94b1c28` | DMG zum Weitergeben: `scripts/make-dmg.sh`, Universal-Build, Installationshinweis |
 | `e139cab` | Vorstellungsvideo: `scripts/make-video.sh` (Aufnahme mit Beispieldaten, Titel, Untertitel, echter Datei-Drag) |
+| _nächster_ | Live-Anzeige im zugeklappten Notch: 13 pt Abstand zum Rand (Symbol und Text gleich), Flügel 72 statt 62 pt |
 
 ## 10. Offene Fragen an den Nutzer
 
