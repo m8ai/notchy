@@ -229,7 +229,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `f5f0669` | Icon: großes schwarzes „N“ auf dem Verlauf; „© Alexander Mate“ in den Einstellungen |
 | `b6224c5` | Tab-Reihenfolge: Ziehen repariert (draggable/dropDestination statt onMove) |
 | `2c72286` | File Tools heißt Quick Tools und nimmt Text/Links an (u. a. „In Later speichern“); Kalender-Tab mit Ankündigung im Notch |
-| _nächster_ | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
+| `d3f21fb` | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
 
 ## 10. Offene Fragen an den Nutzer
 
