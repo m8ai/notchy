@@ -74,7 +74,7 @@ struct CollapsedActivityView: View {
 
 /// Inhalt im aufgeklappten Zustand: zwei Kopfzeilen + aktiver Tab.
 /// Zeile 1 (neben der Kamera): Symbol und Titel des Tabs links, Anheften/Einstellungen rechts.
-/// Zeile 2 (unter der Kamera): alle Tabs, der aktive als Kapsel mit Namen.
+/// Zeile 2 (unter der Kamera): alle Tabs linksbündig, der aktive als Kapsel mit Namen.
 struct ExpandedNotchView: View {
     @ObservedObject var model: NotchViewModel
     @AppStorage(Settings.selectedTabKey) private var selectedTabID: String = TabRegistry.all[0].id
@@ -135,7 +135,8 @@ struct ExpandedNotchView: View {
                     }
                 }
             }
-            .frame(maxWidth: .infinity)
+            // Links ausgerichtet: Tabs bleiben an ihrem Platz, der Name des aktiven Tabs schiebt nur nach rechts
+            .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: ExpandedNotchView.tabBarHeight)
             // Etwas Luft zwischen Tab-Leiste und Inhalt (insgesamt 12 pt)
             .padding(.bottom, 6)
@@ -164,19 +165,23 @@ struct TabBarButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            // Symbol sitzt aktiv wie inaktiv an derselben Stelle (6 pt + 22 pt breit + 6 pt = 34 pt);
+            // der Name kommt nur rechts dazu.
+            HStack(spacing: 4) {
                 Image(systemName: tab.systemImage)
                     .font(.system(size: 14, weight: .medium))
+                    .frame(width: 22)
                 if isActive {
                     Text(tab.title)
                         .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
                         .fixedSize()
+                        .padding(.trailing, 8)
                         .transition(.opacity)
                 }
             }
-            .padding(.horizontal, isActive ? 12 : 0)
-            .frame(minWidth: 34, minHeight: ExpandedNotchView.tabBarHeight)
+            .padding(.horizontal, 6)
+            .frame(minHeight: ExpandedNotchView.tabBarHeight)
             .foregroundStyle(isActive ? .white : .white.opacity(hovering ? 0.85 : 0.55))
             .background {
                 if isActive {

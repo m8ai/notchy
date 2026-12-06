@@ -144,9 +144,10 @@ Sources/Notchy/
   notch.“, Version + Build, eine Zeile Abstand, „© Alexander Mate“), dann Allgemein, Tabs (ein/aus + Reihenfolge), Kalender (Ankündigung, Kalender je Konto ein/aus), Zwischenablage.
 - **Kopfbereich zweizeilig** (`ExpandedNotchView`): Zeile 1 neben der Kamera zeigt links
   Symbol + Titel des aktiven Tabs (14 pt fett), rechts Anheften und Einstellungen.
-  Zeile 2 unter der Kamera ist die Tab-Leiste (`TabBarButton`), zentriert; der aktive
+  Zeile 2 unter der Kamera ist die Tab-Leiste (`TabBarButton`), **linksbündig**; der aktive
   Tab ist eine Kapsel mit Symbol und Namen, die beim Wechseln mitgleitet
-  (`matchedGeometryEffect`).
+  (`matchedGeometryEffect`). Symbole sitzen aktiv wie inaktiv an derselben Stelle, der
+  Name schiebt nur die Tabs rechts davon weiter (Wunsch des Nutzers).
 
 **Neuen Tab hinzufügen:** Ordner `Sources/Notchy/Tabs/<Name>/` mit SwiftUI-View, dann
 einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles Design
@@ -238,6 +239,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `d3f21fb` | Kalender: Monatsübersicht mit KW, Auswahl in die Einstellungen verschoben; Menüleisten-Symbol „N“ |
 | `a5c8c3a` | Tabs in den Einstellungen ein- und ausschalten |
 | `4da9397` | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
+| _nächster_ | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
 
 ## 10. Offene Fragen an den Nutzer
 
