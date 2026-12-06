@@ -257,7 +257,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `4da9397` | Mehr Abstand zwischen Tab-Leiste und Inhalt (12 pt), Notch 346 pt hoch |
 | `715ddde` | Tab-Leiste linksbündig, Symbole springen beim Wechseln nicht mehr |
 | `f77262a` | Leistung: Drag-Timer nur bei gedrückter Maustaste, Kalender-Abfragen zwischengespeichert, Zwischenablage-Bilder verkleinert geladen |
-| _nächster_ | DMG zum Weitergeben: `scripts/make-dmg.sh`, Universal-Build, Installationshinweis |
+| `94b1c28` | DMG zum Weitergeben: `scripts/make-dmg.sh`, Universal-Build, Installationshinweis |
 
 ## 10. Offene Fragen an den Nutzer
 
