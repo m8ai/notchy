@@ -292,7 +292,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `51997eb` | Kabel-Tab nach WhatCable: Anschlüsse, Kabel-E-Marker, Netzteil, Hinweise; `--cable-demo`, `--cable-dump` |
 | `ccf0dc1` | Scroll-Tab nach Scroll Reverser: Richtung für Trackpad und Mausrad getrennt (Event-Tap); `--scroll-selftest`, `--scroll-tap-selftest` |
 | `d282619` | Scroll-Tab: Hinweis „Idee nach Scroll Reverser“ aus der Oberfläche entfernt (steht weiter im README) |
-| _nächster_ | Leistungsprüfung mit Kabel- und Scroll-Tab: keine Engstelle gefunden, Messwerkzeug `--perf-selftest` |
+| `246c4de` | Leistungsprüfung mit Kabel- und Scroll-Tab: keine Engstelle gefunden, Messwerkzeug `--perf-selftest` |
 
 ## 10. Offene Fragen an den Nutzer
 
