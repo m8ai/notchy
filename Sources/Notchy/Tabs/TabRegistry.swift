@@ -59,6 +59,9 @@ enum TabRegistry {
         NotchTab(id: LaterStore.tabID, title: "Later", systemImage: "bookmark") {
             AnyView(LaterTabView())
         },
+        NotchTab(id: CableStore.tabID, title: "Kabel", systemImage: "cable.connector") {
+            AnyView(CableTabView())
+        },
     ]
 
     /// Tabs in der vom Nutzer gewählten Reihenfolge (`Settings.tabOrderKey`).

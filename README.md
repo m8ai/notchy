@@ -24,6 +24,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Musik (Apple Music, Spotify, Tidal) | ✅ |
 | Timer (mit Restzeit im zugeklappten Notch) | ✅ |
 | Later (Links, Notizen, Ideen mit Suche und Tags) | 🆕 |
+| Kabel (was steckt in welchem USB-C-Anschluss, was kann das Kabel, wie wird geladen) | 🆕 |
 
 ## Bauen
 
@@ -268,6 +269,24 @@ Links, Notizen und Ideen für später merken und per Suche oder Tag wiederfinden
   Bearbeiten. Beim Überfahren: Öffnen, Kopieren, Bearbeiten, Löschen (mit Rückgängig).
 - Im Bearbeiten-Modus: Art, Adresse/Titel bzw. Text, Tags; ⌘↩ sichert, Esc bricht ab.
 
+### Kabel
+
+Zeigt für jeden USB-C- und den MagSafe-Anschluss, was gerade angeschlossen ist und was das
+Kabel kann. Die Idee stammt von [WhatCable](https://github.com/darrylmorley/whatcable)
+(MIT); Notchy liest dieselben Daten aus der IORegistry, ganz ohne Berechtigung.
+
+- Links die Anschlüsse (grün = belegt, ⚠️ = Hinweis), rechts die Einzelheiten.
+- **Kabel** (aus dem E-Marker-Chip): Datenrate (USB 2.0 bis 80 Gbit/s), Ladeleistung
+  (60/100/240 W), aktiv oder passiv, Hersteller des Chips, USB-IF-Zertifizierung.
+  Kabel ohne E-Marker sind meist einfache USB-2.0-Kabel bis 60 W.
+- **Netzteil:** höchste und aktuell ausgehandelte Leistung, alle Spannungsstufen (die
+  genutzte grün), Akkustand (lädt / voll).
+- **Gerät:** Art (Netzteil, Hub/Dock, USB-Gerät) und Hersteller, wenn es sich meldet.
+- **Verbindung:** USB 2, USB 3, Thunderbolt, DisplayPort.
+- **Hinweise:** „Kabel bremst das Laden“ (Kabel schwächer als das Netzteil), Kabel ohne
+  E-Marker an starkem Netzteil, Gerät läuft nur mit USB 2.0, Überstrom.
+- Nur auf Macs mit Apple-Chip. Gelesen wird nur, solange der Tab offen ist (alle 1,5 s).
+
 ### Versteckte Testoptionen
 
 ```bash
@@ -283,13 +302,15 @@ open build/Notchy.app --args --pin-open -selectedTab calendar --calendar-demo   
 open build/Notchy.app --args --pin-open -selectedTab later --later-demo   # Later mit Beispieldaten (speichert nichts)
 build/Notchy.app/Contents/MacOS/Notchy --later-parse "Text https://a.com #tag"     # Schnelleingabe auswerten
 build/Notchy.app/Contents/MacOS/Notchy --later-add "https://swift.org #swift"     # Merken + Titel laden (speichert nichts)
+open build/Notchy.app --args --pin-open -selectedTab cable --cable-demo   # Kabel-Tab mit Beispielanschlüssen
+build/Notchy.app/Contents/MacOS/Notchy --cable-dump                       # Anschlüsse auslesen und ausgeben
 ```
 
 ## Berechtigungen
 
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
-| Notch, Zwischenablage, Quick Tools, Later | keine | – |
+| Notch, Zwischenablage, Quick Tools, Later, Kabel | keine | – |
 | Kalender | Kalender (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Kalender → Notchy → „Vollzugriff“ |
 | Timer | Mitteilungen (optional) | Wird beim ersten Start eines Timers abgefragt. Ohne Erlaubnis gibt es trotzdem Ton und den aufgeklappten Notch. |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
@@ -356,6 +377,7 @@ Sources/Notchy/
     Music/                    # Musik-Steuerung (AppleScript, Medientasten)
     Timer/                    # Countdown-Timer
     Later/                    # Links, Notizen, Ideen mit Tags
+    Cable/                    # USB-C-Anschlüsse, Kabel, Netzteil (IORegistry)
 ```
 
 ### Neuen Tab hinzufügen

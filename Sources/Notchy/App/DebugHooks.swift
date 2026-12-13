@@ -17,6 +17,8 @@ import SwiftUI
 ///   --later-demo                   Later-Tab mit Beispieldaten, nichts wird gespeichert
 ///   --later-parse <a> <b> …        Later-Schnelleingaben auswerten, ausgeben, beenden
 ///   --later-add <eingabe>          Eingabe im Demo-Speicher merken, Titel laden, Ergebnis ausgeben, beenden
+///   --cable-demo                   Kabel-Tab mit Beispielanschlüssen (Dock, Netzteil mit zu schwachem Kabel)
+///   --cable-dump                   USB-C-/MagSafe-Anschlüsse auslesen, ausgeben, beenden (mit --cable-demo: Beispiele)
 @MainActor
 enum DebugHooks {
     static func run() {
@@ -59,6 +61,9 @@ enum DebugHooks {
                 }
             }
         }
+        if args.contains("--cable-dump") {
+            cableDump()
+        }
         if let i = args.firstIndex(of: "--stage-text"), i + 1 < args.count {
             FileToolsModel.shared.addText(args[i + 1])
         }
@@ -68,6 +73,26 @@ enum DebugHooks {
         if let i = args.firstIndex(of: "--filetool"), i + 1 < args.count, let action = FileAction(rawValue: args[i + 1]) {
             fileToolTest(action, args[(i + 2)...].filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) })
         }
+    }
+
+    private static func cableDump() {
+        let store = CableStore.shared
+        store.refresh()
+        for port in store.ports {
+            print("\(port.name): \(port.headline.title) · Verbindung: \(port.transportLabels.joined(separator: ", "))")
+            if let cable = port.cable {
+                print("  Kabel: \(cable.speedLabel ?? "–") · \(cable.maxWatts.map { "\($0) W" } ?? "–") · \(cable.vendorLabel) · VDOs \(cable.vdos.map { String(format: "%08X", $0) })")
+            }
+            if let partner = port.partner {
+                print("  Gerät: \(partner.partnerKind ?? "–") · \(partner.vendorLabel) · VDOs \(partner.vdos.map { String(format: "%08X", $0) })")
+            }
+            if let power = port.power {
+                print("  Netzteil: max. \(Int(power.maxWatts)) W · aktuell \(power.winning?.label ?? "–") · Stufen \(power.options.map(\.label))")
+            }
+            for hint in port.hints { print("  Hinweis: \(hint.text)") }
+        }
+        print("Akku: extern \(store.battery.external), lädt \(store.battery.charging), voll \(store.battery.full)")
+        exit(0)
     }
 
     private static func fileToolTest(_ action: FileAction, _ urls: [URL]) {
