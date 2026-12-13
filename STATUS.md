@@ -286,6 +286,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `80c259a` | Live-Anzeige im zugeklappten Notch: 13 pt Abstand zum Rand (Symbol und Text gleich), Flügel 72 statt 62 pt |
 | `51997eb` | Kabel-Tab nach WhatCable: Anschlüsse, Kabel-E-Marker, Netzteil, Hinweise; `--cable-demo`, `--cable-dump` |
 | `ccf0dc1` | Scroll-Tab nach Scroll Reverser: Richtung für Trackpad und Mausrad getrennt (Event-Tap); `--scroll-selftest`, `--scroll-tap-selftest` |
+| _nächster_ | Scroll-Tab: Hinweis „Idee nach Scroll Reverser“ aus der Oberfläche entfernt (steht weiter im README) |
 
 ## 10. Offene Fragen an den Nutzer
 

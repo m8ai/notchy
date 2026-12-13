@@ -40,10 +40,6 @@ struct ScrollTabView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
-
-                Text("Idee nach Scroll Reverser (pilotmoon)")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.white.opacity(0.3))
             }
             .frame(width: 190, alignment: .leading)
 
