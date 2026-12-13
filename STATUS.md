@@ -86,6 +86,7 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--cable-demo` | Kabel-Tab mit Beispielanschlüssen (Thunderbolt-Dock, 96-W-Netzteil mit 60-W-Kabel, MagSafe frei) |
 | `--scroll-selftest` | Umkehr an künstlichen Scroll-Ereignissen (Zeilen/Pixel, mit/ohne waagerecht), Status (System natürlich, Bedienungshilfen) |
 | `--scroll-tap-selftest` | echter Tap: Lausch-Tap dahinter, je +1/−1 Zeile mit und ohne Umkehr (netto kein Scrollen), löscht seine Einstellungen wieder |
+| `--perf-selftest` | Laufzeit häufiger Abfragen (Kabel lesen, Scroll-`update()`, Berechtigung, Systemeinstellung, Umkehr je Ereignis), ausgeben, beenden |
 | `--cable-dump` | Anschlüsse aus der IORegistry lesen (VDOs, Netzteil-Stufen, Hinweise), ausgeben, beenden; mit `--cable-demo` die Beispiele |
 
 Bewährter Ablauf, um die Oberfläche zu prüfen:
@@ -217,9 +218,13 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   kein Cover, kein Album und keinen Fortschritt.
 - **Zwischenablage:** Im Finder kopierte Dateien werden nicht erfasst.
 - **Leistung:** Im Leerlauf weckt nur noch die Zwischenablage (0,5 s) die App regelmäßig,
-  dazu der Kalender alle 20 s. Die Musik- und Timer-Abfragen laufen nur, solange sie
-  gebraucht werden. Gemessen mit `top` (CPU ≈ 0,0–0,1 %), mit `footprint` (Speicher) und
-  per Selbsttest. Mausbewegungen verfälschen die Zahl der Aufwachvorgänge in `top`, weil die
+  dazu der Kalender alle 20 s. Musik-, Timer-, Kabel- und Scroll-Tab fragen nur ab, solange
+  sie offen sind bzw. gebraucht werden. Der Scroll-Tap läuft nur bei eingeschalteter Umkehr,
+  auf eigenem Thread, und wacht nur bei Scroll-Ereignissen auf. Messung 13.12.2026
+  (`top`, `footprint`, `--perf-selftest`): Leerlauf 0–0,1 % CPU, ca. 1,5 Aufwachvorgänge/s,
+  34 MB; aufgeklappt mit Kabel- oder Scroll-Tab 0,2 % CPU. Kabel lesen 0,1 ms (alle 1,5 s
+  bei offenem Tab), Scroll-`update()` 2 µs, Umkehr je Scroll-Ereignis 0,08 µs.
+  Mausbewegungen verfälschen die Zahl der Aufwachvorgänge in `top`, weil die
   globalen Maus-Monitore bei jeder Bewegung feuern.
 - **Kalender:** `events(in:)` speichert Ergebnisse bis zum nächsten `reload()`. Ändert sich
   ein Kalender, ohne dass `EKEventStoreChanged` kommt, sieht man das erst nach dem
@@ -287,6 +292,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `51997eb` | Kabel-Tab nach WhatCable: Anschlüsse, Kabel-E-Marker, Netzteil, Hinweise; `--cable-demo`, `--cable-dump` |
 | `ccf0dc1` | Scroll-Tab nach Scroll Reverser: Richtung für Trackpad und Mausrad getrennt (Event-Tap); `--scroll-selftest`, `--scroll-tap-selftest` |
 | `d282619` | Scroll-Tab: Hinweis „Idee nach Scroll Reverser“ aus der Oberfläche entfernt (steht weiter im README) |
+| _nächster_ | Leistungsprüfung mit Kabel- und Scroll-Tab: keine Engstelle gefunden, Messwerkzeug `--perf-selftest` |
 
 ## 10. Offene Fragen an den Nutzer
 

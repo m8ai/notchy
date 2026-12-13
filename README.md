@@ -324,6 +324,7 @@ open build/Notchy.app --args --pin-open -selectedTab cable --cable-demo   # Kabe
 build/Notchy.app/Contents/MacOS/Notchy --cable-dump                       # Anschlüsse auslesen und ausgeben
 build/Notchy.app/Contents/MacOS/Notchy --scroll-selftest                  # Umkehr an künstlichen Ereignissen prüfen
 build/Notchy.app/Contents/MacOS/Notchy --scroll-tap-selftest              # Tap echt prüfen (scrollt 1 Zeile hin und zurück)
+build/Notchy.app/Contents/MacOS/Notchy --perf-selftest                    # Laufzeit häufiger Abfragen messen
 ```
 
 ## Berechtigungen

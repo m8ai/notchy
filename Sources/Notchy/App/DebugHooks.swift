@@ -20,6 +20,7 @@ import SwiftUI
 ///   --cable-demo                   Kabel-Tab mit Beispielanschlüssen (Dock, Netzteil mit zu schwachem Kabel)
 ///   --scroll-selftest              Scroll-Umkehr an künstlichen Ereignissen prüfen, Status ausgeben, beenden
 ///   --scroll-tap-selftest          Tap echt einschalten, je 1 Zeile hin und zurück scrollen, Ergebnis ausgeben, beenden
+///   --perf-selftest                Laufzeit häufiger Abfragen messen (Kabel, Scroll, Berechtigung), ausgeben, beenden
 ///   --cable-dump                   USB-C-/MagSafe-Anschlüsse auslesen, ausgeben, beenden (mit --cable-demo: Beispiele)
 @MainActor
 enum DebugHooks {
@@ -68,6 +69,9 @@ enum DebugHooks {
         }
         if args.contains("--scroll-tap-selftest") {
             scrollTapSelfTest()
+        }
+        if args.contains("--perf-selftest") {
+            perfSelfTest()
         }
         if args.contains("--cable-dump") {
             cableDump()
@@ -163,6 +167,31 @@ enum DebugHooks {
             UserDefaults.standard.removeObject(forKey: key)
         }
         UserDefaults.standard.synchronize()
+        exit(0)
+    }
+
+    private static func perfSelfTest() {
+        func measure(_ name: String, _ runs: Int, _ body: () -> Void) {
+            let start = DispatchTime.now().uptimeNanoseconds
+            for _ in 0..<runs { body() }
+            let micros = Double(DispatchTime.now().uptimeNanoseconds - start) / Double(runs) / 1000
+            print(name.padding(toLength: 38, withPad: " ", startingAt: 0) + String(format: "%9.2f µs", micros))
+        }
+        let scroll = ScrollReverser.shared
+        measure("Kabel: Anschlüsse lesen", 50) { _ = CableReader.ports() }
+        measure("Kabel: Akku lesen", 50) { _ = CableReader.battery() }
+        measure("Scroll: update()", 200) { scroll.update() }
+        measure("Scroll: AXIsProcessTrusted", 200) { _ = AXIsProcessTrusted() }
+        measure("Scroll: Systemeinstellung lesen", 200) { _ = ScrollReverser.readSystemNatural() }
+        measure("Tabs: TabRegistry.isEnabled", 200) { _ = TabRegistry.isEnabled("scroll") }
+        if let e = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 10, wheel2: 3, wheel3: 0) {
+            let state = ScrollTapState()
+            state.config = .init(reverseContinuous: true, reverseDiscrete: true, horizontal: true)
+            measure("Scroll: je Ereignis (Lock + Umkehr)", 100_000) {
+                let c = state.config
+                if c.reverseContinuous { ScrollReverser.invert(e, vertical: true, horizontal: c.horizontal) }
+            }
+        }
         exit(0)
     }
 
