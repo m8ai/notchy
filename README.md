@@ -25,6 +25,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Timer (mit Restzeit im zugeklappten Notch) | ✅ |
 | Later (Links, Notizen, Ideen mit Suche und Tags) | 🆕 |
 | Kabel (was steckt in welchem USB-C-Anschluss, was kann das Kabel, wie wird geladen) | 🆕 |
+| Scrollen (Scrollrichtung für Trackpad und Mausrad getrennt) | 🆕 |
 
 ## Bauen
 
@@ -287,6 +288,23 @@ Kabel kann. Die Idee stammt von [WhatCable](https://github.com/darrylmorley/what
   E-Marker an starkem Netzteil, Gerät läuft nur mit USB 2.0, Überstrom.
 - Nur auf Macs mit Apple-Chip. Gelesen wird nur, solange der Tab offen ist (alle 1,5 s).
 
+### Scrollen
+
+macOS hat nur eine Einstellung „Natürliches Scrollen“ für Trackpad und Maus zusammen. Der
+Tab trennt beides, wie [Scroll Reverser](https://github.com/pilotmoon/Scroll-Reverser)
+(Apache 2.0).
+
+- Schalter „Scrollrichtung anpassen“, dann je Gerät **Natürlich** (Inhalt folgt den
+  Fingern) oder **Klassisch** (Rad nach unten = Seite nach unten). Voreinstellung:
+  Trackpad natürlich, Mausrad klassisch.
+- „Waagerecht genauso umkehren“ gilt auch für seitliches Scrollen.
+- Unterschieden wird an der Art der Ereignisse: Trackpad und Magic Mouse scrollen
+  stufenlos, ein Mausrad in Rastern. Die Magic Mouse zählt deshalb zum Trackpad.
+- Braucht **Bedienungshilfen**. Beim Einschalten fragt macOS nach, sonst im Tab
+  „Erlauben“ oder „Einstellungen“.
+- Läuft im Hintergrund weiter, auch wenn der Notch zu ist. Wird der Tab in den
+  Einstellungen ausgeschaltet, gilt wieder die Systemeinstellung.
+
 ### Versteckte Testoptionen
 
 ```bash
@@ -304,6 +322,8 @@ build/Notchy.app/Contents/MacOS/Notchy --later-parse "Text https://a.com #tag"  
 build/Notchy.app/Contents/MacOS/Notchy --later-add "https://swift.org #swift"     # Merken + Titel laden (speichert nichts)
 open build/Notchy.app --args --pin-open -selectedTab cable --cable-demo   # Kabel-Tab mit Beispielanschlüssen
 build/Notchy.app/Contents/MacOS/Notchy --cable-dump                       # Anschlüsse auslesen und ausgeben
+build/Notchy.app/Contents/MacOS/Notchy --scroll-selftest                  # Umkehr an künstlichen Ereignissen prüfen
+build/Notchy.app/Contents/MacOS/Notchy --scroll-tap-selftest              # Tap echt prüfen (scrollt 1 Zeile hin und zurück)
 ```
 
 ## Berechtigungen
@@ -316,6 +336,7 @@ build/Notchy.app/Contents/MacOS/Notchy --cable-dump                       # Ansc
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
 | Erinnerungen | Erinnerungen (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Erinnerungen → Notchy → „Vollzugriff“ |
 | Musik: Apple Music, Spotify | Automation (Music bzw. Spotify) | Wird beim ersten Öffnen des Tabs abgefragt, während der Player läuft. Sonst: Datenschutz & Sicherheit → Automation → Notchy |
+| Scrollen | Bedienungshilfen | Beim Einschalten fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, dann unter Datenschutz & Sicherheit → Bedienungshilfen Notchy einschalten |
 | Musik: Tidal | Bedienungshilfen (für Medientasten) + Bildschirmaufnahme (für den Titel aus dem Fenstertitel) | Banner im Tab → „Erlauben“, dann unter Datenschutz & Sicherheit → Bedienungshilfen Notchy einschalten |
 
 Die Maus-Erkennung nutzt globale Maus-Monitore und braucht **keine**
@@ -378,6 +399,7 @@ Sources/Notchy/
     Timer/                    # Countdown-Timer
     Later/                    # Links, Notizen, Ideen mit Tags
     Cable/                    # USB-C-Anschlüsse, Kabel, Netzteil (IORegistry)
+    Scroll/                   # Scrollrichtung je Gerät (Event-Tap)
 ```
 
 ### Neuen Tab hinzufügen

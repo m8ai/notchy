@@ -62,6 +62,9 @@ enum TabRegistry {
         NotchTab(id: CableStore.tabID, title: "Kabel", systemImage: "cable.connector") {
             AnyView(CableTabView())
         },
+        NotchTab(id: ScrollReverser.tabID, title: "Scrollen", systemImage: "arrow.up.arrow.down") {
+            AnyView(ScrollTabView())
+        },
     ]
 
     /// Tabs in der vom Nutzer gewählten Reihenfolge (`Settings.tabOrderKey`).

@@ -18,6 +18,8 @@ import SwiftUI
 ///   --later-parse <a> <b> …        Later-Schnelleingaben auswerten, ausgeben, beenden
 ///   --later-add <eingabe>          Eingabe im Demo-Speicher merken, Titel laden, Ergebnis ausgeben, beenden
 ///   --cable-demo                   Kabel-Tab mit Beispielanschlüssen (Dock, Netzteil mit zu schwachem Kabel)
+///   --scroll-selftest              Scroll-Umkehr an künstlichen Ereignissen prüfen, Status ausgeben, beenden
+///   --scroll-tap-selftest          Tap echt einschalten, je 1 Zeile hin und zurück scrollen, Ergebnis ausgeben, beenden
 ///   --cable-dump                   USB-C-/MagSafe-Anschlüsse auslesen, ausgeben, beenden (mit --cable-demo: Beispiele)
 @MainActor
 enum DebugHooks {
@@ -61,6 +63,12 @@ enum DebugHooks {
                 }
             }
         }
+        if args.contains("--scroll-selftest") {
+            scrollSelfTest()
+        }
+        if args.contains("--scroll-tap-selftest") {
+            scrollTapSelfTest()
+        }
         if args.contains("--cable-dump") {
             cableDump()
         }
@@ -73,6 +81,89 @@ enum DebugHooks {
         if let i = args.firstIndex(of: "--filetool"), i + 1 < args.count, let action = FileAction(rawValue: args[i + 1]) {
             fileToolTest(action, args[(i + 2)...].filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) })
         }
+    }
+
+    private static func scrollSelfTest() {
+        func show(_ e: CGEvent) -> String {
+            "Zeilen \(e.getIntegerValueField(.scrollWheelEventDeltaAxis1))/\(e.getIntegerValueField(.scrollWheelEventDeltaAxis2)) · "
+                + "Punkte \(e.getIntegerValueField(.scrollWheelEventPointDeltaAxis1))/\(e.getIntegerValueField(.scrollWheelEventPointDeltaAxis2)) · "
+                + "Fest \(e.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1))/\(e.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2))"
+        }
+        for (name, units, horizontal) in [("Mausrad (Zeilen)", CGScrollEventUnit.line, true),
+                                          ("Trackpad (Pixel)", .pixel, true),
+                                          ("Trackpad, nur senkrecht", .pixel, false)] {
+            guard let e = CGEvent(scrollWheelEvent2Source: nil, units: units, wheelCount: 2,
+                                  wheel1: units == .line ? 3 : 24, wheel2: units == .line ? -1 : -10, wheel3: 0) else { continue }
+            let before = show(e)
+            ScrollReverser.invert(e, vertical: true, horizontal: horizontal)
+            print("\(name): \(before)  →  \(show(e))  (stufenlos: \(e.getIntegerValueField(.scrollWheelEventIsContinuous)))")
+        }
+        let s = ScrollReverser.shared
+        print("System natürlich: \(s.systemNatural) · Bedienungshilfen: \(s.isTrusted) · an: \(s.isEnabled)"
+              + " · Trackpad \(s.trackpad.title) (umkehren: \(s.reverses(s.trackpad))) · Mausrad \(s.mouse.title) (umkehren: \(s.reverses(s.mouse)))")
+        exit(0)
+    }
+
+    /// Prüft den echten Tap: Ein zweiter, nur lauschender Tap dahinter sieht, was ankommt.
+    /// Erst mit, dann ohne Umkehr je +1 und −1 Zeile (netto kein Scrollen). Speichert nichts.
+    private static func scrollTapSelfTest() {
+        let s = ScrollReverser.shared
+        s.mouse = s.systemNatural ? .classic : .natural // Mausrad soll umgekehrt werden
+        // Umkehr-Tap zuerst anlegen: Der Lausch-Tap hängt sich dahinter und sieht das Ergebnis
+        s.isEnabled = true
+        print("Umkehr-Tap läuft: \(s.isRunning)")
+        final class Seen: @unchecked Sendable { var values: [Int64] = [] }
+        let box = Seen()
+        let listen: CGEventTapCallBack = { _, type, event, info in
+            if type == .scrollWheel, let info {
+                Unmanaged<Seen>.fromOpaque(info).takeUnretainedValue()
+                    .values.append(event.getIntegerValueField(.scrollWheelEventDeltaAxis1))
+            }
+            return Unmanaged.passUnretained(event)
+        }
+        guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
+                                           eventsOfInterest: CGEventMask(1 << CGEventType.scrollWheel.rawValue),
+                                           callback: listen, userInfo: Unmanaged.passUnretained(box).toOpaque()) else {
+            print("Lausch-Tap nicht möglich (Bedienungshilfen?)")
+            cleanupScrollTest()
+        }
+        CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, port, 0), .commonModes)
+        CGEvent.tapEnable(tap: port, enable: true)
+        func post(_ lines: Int32) {
+            CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: lines, wheel2: 0, wheel3: 0)?
+                .post(tap: .cghidEventTap)
+        }
+        var step = 0
+        Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { timer in
+            MainActor.assumeIsolated {
+                step += 1
+                switch step {
+                case 1: post(1)
+                case 2: post(-1)
+                case 3: s.isEnabled = false; print("Umkehr-Tap läuft: \(s.isRunning)")
+                case 4: post(1)
+                case 5: post(-1)
+                case 7:
+                    let v = box.values
+                    print("mit Umkehr:  +1, −1 → \(v.prefix(2).map(String.init).joined(separator: ", "))")
+                    print("ohne Umkehr: +1, −1 → \(v.dropFirst(2).map(String.init).joined(separator: ", "))")
+                    let ok = v.count == 4 && v[0] == -v[2] && v[1] == -v[3] && v[2] > 0
+                    print(ok ? "umgekehrt ✓" : "NICHT wie erwartet ✗")
+                    timer.invalidate()
+                    cleanupScrollTest()
+                default: break
+                }
+            }
+        }
+    }
+
+    /// Test-Einstellungen wieder entfernen (sie landen über didSet in den UserDefaults)
+    private static func cleanupScrollTest() -> Never {
+        for key in [ScrollReverser.enabledKey, ScrollReverser.mouseKey] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        UserDefaults.standard.synchronize()
+        exit(0)
     }
 
     private static func cableDump() {

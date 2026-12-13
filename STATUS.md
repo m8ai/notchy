@@ -71,7 +71,7 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--open-settings` | Einstellungsfenster öffnen (Fenster-ID per `CGWindowListCopyWindowInfo`, dann `screencapture -l <id>`) |
 | `-tabOrder <ids>` | Tab-Reihenfolge nur für diesen Start, z. B. `later,timer,clipboard` |
 | `-disabledTabs <ids>` | Tabs nur für diesen Start ausschalten, z. B. `music,timer` |
-| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools` (= Quick Tools), `calendar`, `reminders`, `music`, `timer`, `later`, `cable` |
+| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools` (= Quick Tools), `calendar`, `reminders`, `music`, `timer`, `later`, `cable`, `scroll` |
 | `--open-editor <bild>` | Bild direkt im Screenshot-Editor öffnen |
 | `--editor-selftest <ein> <aus>` | alle Markierungen + 3 Exporte (schlicht, verschönert, JPEG), dann beenden |
 | `--stage <dateien …>` | Dateien im Quick-Tools-Tab ablegen |
@@ -84,6 +84,8 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--later-parse <a> <b> …` | Later-Schnelleingaben auswerten (Text, Tags, Link), ausgeben, beenden |
 | `--later-add <eingabe>` | im Demo-Speicher merken, Seitentitel laden, ausgeben, beenden |
 | `--cable-demo` | Kabel-Tab mit Beispielanschlüssen (Thunderbolt-Dock, 96-W-Netzteil mit 60-W-Kabel, MagSafe frei) |
+| `--scroll-selftest` | Umkehr an künstlichen Scroll-Ereignissen (Zeilen/Pixel, mit/ohne waagerecht), Status (System natürlich, Bedienungshilfen) |
+| `--scroll-tap-selftest` | echter Tap: Lausch-Tap dahinter, je +1/−1 Zeile mit und ohne Umkehr (netto kein Scrollen), löscht seine Einstellungen wieder |
 | `--cable-dump` | Anschlüsse aus der IORegistry lesen (VDOs, Netzteil-Stufen, Hinweise), ausgeben, beenden; mit `--cable-demo` die Beispiele |
 
 Bewährter Ablauf, um die Oberfläche zu prüfen:
@@ -168,7 +170,7 @@ einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles De
 | Later-Einträge | `~/Library/Application Support/Notchy/Later/items.json` |
 | Screenshot-Originale (letzte 12) | `~/Library/Application Support/Notchy/Screenshots/` |
 | Editor-Exporte zum Ziehen/Teilen | `$TMPDIR/Notchy-Export/` |
-| Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `tabOrder`, `disabledTabs`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory` |
+| Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `tabOrder`, `disabledTabs`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory`, `scrollReverseEnabled`, `scrollTrackpadDirection`, `scrollMouseDirection`, `scrollReverseHorizontal` |
 
 ## 6. Funktionen und Teststand
 
@@ -187,6 +189,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | Musik | Titel, Cover, Fortschritt, Zurück/Play/Weiter; Apple Music, Spotify, Tidal | AppleScript + verteilte Benachrichtigungen; Tidal: Fenstertitel + Medientasten | ⚠️ (nur Ansicht ohne Player 🧪) |
 | Timer | Schnellwahl, freie Eingabe, Pause, +1 Min, Alarm (Ton, Mitteilung, Notch klappt auf), Restzeit im zugeklappten Notch, übersteht Neustart | `Date`-basiert, UNUserNotificationCenter | 🧪 Ablauf & Live-Anzeige · ⚠️ Knöpfe, Mitteilung |
 | Kabel | USB-C/MagSafe-Anschlüsse: Verbindungsart, Kabel-E-Marker (Datenrate, Watt, aktiv/passiv, Hersteller, XID), Netzteil-Stufen mit ausgehandelter, Gerät, Hinweise (Kabel bremst Laden, kein E-Marker, nur USB 2.0, Überstrom); Idee nach WhatCable (MIT) | IORegistry: `AppleHPMInterfaceType10/11/…`, `IOPortTransportComponentCCUSBPDSOP`/`SOPp`, `IOPortFeaturePowerSource`, `AppleSmartBattery`; Abfrage 1,5 s nur bei offenem Tab | 🧪 Auslesen ohne Kabel, Ansicht + Hinweise mit Beispieldaten · ⚠️ echte Kabel/Netzteile |
+| Scrollen | Scrollrichtung für Trackpad (stufenlos, auch Magic Mouse) und Mausrad (Raster) getrennt, waagerecht wahlweise mit; Idee nach Scroll Reverser (Apache 2.0) | Aktiver `CGEventTap` (Session, hinten angehängt) auf eigenem Thread; dreht `DeltaAxis`, `PointDeltaAxis`, `FixedPtDeltaAxis`; läuft nur, wenn eingeschaltet, berechtigt, Tab an und etwas umzukehren ist; Systemeinstellung über `com.apple.swipescrolldirection` | 🧪 Umkehr-Logik, Tap Ende zu Ende (Lausch-Tap), Ansicht · ⚠️ echtes Trackpad/Mausrad, Magic Mouse |
 | Later | Links/Notizen/Ideen merken, `#tags` in der Eingabe, Art automatisch, Seitentitel laden, Suche, Tag- und Art-Filter, Bearbeiten, Löschen mit Rückgängig, Links/Text auf den Notch ziehen | JSON-Datei, NSDataDetector, LinkPresentation | 🧪 Eingabe-Auswertung, Titel laden, Ansicht · ⚠️ Mausbedienung, Bearbeiten, Ziehen |
 
 ## 7. Berechtigungen
@@ -197,7 +200,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | Erinnerungen | Erinnerungen (Vollzugriff) | erteilt |
 | Kalender | Kalender (Vollzugriff) | noch nicht gefragt |
 | Musik (Music, Spotify) | Automation | unbekannt |
-| Musik (Tidal-Steuerung) | Bedienungshilfen | unbekannt |
+| Musik (Tidal-Steuerung), Scrollen | Bedienungshilfen | erteilt (laut `AXIsProcessTrusted`, 13.12.2026) |
 | Timer | Mitteilungen | unbekannt |
 
 ## 8. Bekannte Einschränkungen und offene Punkte
@@ -244,6 +247,12 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   USB-Geräte (Name, tatsächliche Geschwindigkeit), keine Thunderbolt-Topologie, keine
   MagSafe-Kabelkennung, keine Mitteilung beim Einstecken. Die Herstellerliste ist kurz,
   sonst steht die Vendor-ID da.
+- **Scrollen:** Für Bedienungshilfen gibt es keinen Usage-Text in der Info.plist (macOS
+  kennt dafür keinen Schlüssel). Die Magic Mouse zählt als Trackpad, weil nur nach
+  stufenlos/Raster unterschieden wird (Scroll Reverser fragt dafür das HID-Gerät über
+  private API ab). Kein Umkehren nach App, keine eigene Schrittweite fürs Mausrad. Das
+  IOHID-Feld im Ereignis wird nicht mitgedreht (Scroll Reverser tut das per privater API).
+  Sollte eine App trotzdem falsch herum scrollen, liegt es vermutlich daran.
 - **Kein globales Tastenkürzel** (z. B. für Screenshot oder Notch öffnen).
 - **„Beim Login starten“** funktioniert nur zuverlässig aus `/Applications`
   (`scripts/build.sh --install`).
@@ -276,6 +285,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `e139cab` | Vorstellungsvideo: `scripts/make-video.sh` (Aufnahme mit Beispieldaten, Titel, Untertitel, echter Datei-Drag) |
 | `80c259a` | Live-Anzeige im zugeklappten Notch: 13 pt Abstand zum Rand (Symbol und Text gleich), Flügel 72 statt 62 pt |
 | `51997eb` | Kabel-Tab nach WhatCable: Anschlüsse, Kabel-E-Marker, Netzteil, Hinweise; `--cable-demo`, `--cable-dump` |
+| _nächster_ | Scroll-Tab nach Scroll Reverser: Richtung für Trackpad und Mausrad getrennt (Event-Tap); `--scroll-selftest`, `--scroll-tap-selftest` |
 
 ## 10. Offene Fragen an den Nutzer
 
