@@ -275,7 +275,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `94b1c28` | DMG zum Weitergeben: `scripts/make-dmg.sh`, Universal-Build, Installationshinweis |
 | `e139cab` | Vorstellungsvideo: `scripts/make-video.sh` (Aufnahme mit Beispieldaten, Titel, Untertitel, echter Datei-Drag) |
 | `80c259a` | Live-Anzeige im zugeklappten Notch: 13 pt Abstand zum Rand (Symbol und Text gleich), Flügel 72 statt 62 pt |
-| _nächster_ | Kabel-Tab nach WhatCable: Anschlüsse, Kabel-E-Marker, Netzteil, Hinweise; `--cable-demo`, `--cable-dump` |
+| `51997eb` | Kabel-Tab nach WhatCable: Anschlüsse, Kabel-E-Marker, Netzteil, Hinweise; `--cable-demo`, `--cable-dump` |
 
 ## 10. Offene Fragen an den Nutzer
 
