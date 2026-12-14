@@ -19,6 +19,13 @@ struct CablePort: Identifiable, Equatable {
     /// Angeschlossenes Gerät/Netzteil (SOP)
     var partner: PDIdentity?
     var power: PowerSource?
+    /// Registry-Name, z. B. „Port-USB-C@1“ – darüber hängen die USB-Controller-Ports am Anschluss
+    var registryName = ""
+    /// USB-Geräte an diesem Anschluss (auch hinter Hubs)
+    var devices: [USBDevice] = []
+
+    /// Geräte ohne Hubs
+    var endDevices: [USBDevice] { devices.filter { !$0.isHub } }
 
     var name: String {
         switch kind {
@@ -102,11 +109,11 @@ struct PDIdentity: Equatable {
     var speedCode: Int? { cableVDO.map { Int($0 & 0b111) } }
     var speedLabel: String? {
         switch speedCode {
-        case 0: return "USB 2.0 · 480 Mbit/s"
-        case 1: return "USB 3 · 5 Gbit/s"
-        case 2: return "USB 3 · 10 Gbit/s"
-        case 3: return "USB4 · 40 Gbit/s (Thunderbolt 3/4)"
-        case 4: return "USB4 · 80 Gbit/s (Thunderbolt 5)"
+        case 0: return "480 Mbit/s · USB 2.0"
+        case 1: return "5 Gbit/s · USB 3"
+        case 2: return "10 Gbit/s (USB4: 20)"
+        case 3: return "40 Gbit/s · USB4/TB 4"
+        case 4: return "80 Gbit/s · USB4/TB 5"
         case nil: return nil
         default: return "unbekannt"
         }
@@ -122,6 +129,17 @@ struct PDIdentity: Equatable {
     var maxVolts: Int? {
         guard let vdo = cableVDO else { return nil }
         return (vdo >> 9) & 0b11 == 3 ? 50 : 20
+    }
+
+    /// Ungefähre Länge eines passiven Kabels aus der Signallaufzeit (Bits 16…13: 1 = < 10 ns ≈ 1 m … 8 = > 70 ns)
+    var lengthLabel: String? {
+        guard let vdo = cableVDO, !isActiveCable else { return nil }
+        let latency = Int((vdo >> 13) & 0b1111)
+        switch latency {
+        case 1...7: return "ca. \(latency) m"
+        case 8: return "über 7 m"
+        default: return nil
+        }
     }
 
     var supportsEPR: Bool { cableVDO.map { ($0 >> 17) & 1 == 1 } ?? false }
@@ -170,7 +188,7 @@ extension CablePort {
 
     var headline: (title: String, symbol: String) {
         guard connected else { return ("Nichts angeschlossen", "circle.dashed") }
-        if hasThunderbolt { return ("Thunderbolt / USB4", "bolt.horizontal.fill") }
+        if hasThunderbolt { return ("Thunderbolt", "bolt.horizontal.fill") }
         if hasDisplay { return ("Display angeschlossen", "display") }
         if hasUSB3 { return ("USB-Gerät (USB 3)", "externaldrive.connected.to.line.below") }
         if hasUSB2 {
@@ -189,20 +207,61 @@ extension CablePort {
         }
         if let power, power.maxWatts > 0, kind == .usbC {
             let charger = Int(power.maxWatts.rounded())
-            if let cableWatts = cable?.maxWatts, Double(cableWatts) < power.maxWatts {
-                result.append(Hint(level: .warning,
-                                   text: "Kabel bremst das Laden: Kabel bis \(cableWatts) W, Netzteil bis \(charger) W"))
-            } else if cable?.isCable != true, charger > 60 {
-                result.append(Hint(level: .warning,
-                                   text: "Kabel ohne E-Marker: höchstens 60 W, das Netzteil könnte \(charger) W"))
+            // Kabelgrenze: aus dem E-Marker, ohne E-Marker höchstens 3 A (60 W)
+            let cableWatts = cable?.isCable == true ? cable?.maxWatts : 60
+            // Nur warnen, wenn das Kabel wirklich bremst: Netzteil kann mehr und die ausgehandelte
+            // Leistung liegt an der Kabelgrenze (zieht der Mac ohnehin weniger, bremst nichts)
+            if let cableWatts, Double(cableWatts) < power.maxWatts,
+               power.winning.map({ $0.watts >= Double(cableWatts) - 2 }) ?? true {
+                result.append(Hint(level: .warning, text: cable?.isCable == true
+                    ? "Kabel bremst das Laden: Kabel bis \(cableWatts) W, Netzteil bis \(charger) W"
+                    : "Kabel ohne E-Marker bremst das Laden: höchstens 60 W, Netzteil bis \(charger) W"))
             }
         }
-        if hasUSB2, !hasUSB3, !hasThunderbolt, let speed = cable?.speedCode, speed >= 1 {
+        if let slow = endDevices.first(where: \.couldBeFaster) {
+            // Gerät kann USB 3, läuft aber mit USB 2
+            let text: String
+            if cable?.speedCode == 0 {
+                text = "Kabel kann nur USB 2.0 – \(slow.name) könnte schneller"
+            } else if cable?.isCable != true {
+                text = "\(slow.name) läuft nur mit USB 2.0 – vermutlich ein einfaches Ladekabel"
+            } else {
+                text = "\(slow.name) läuft nur mit USB 2.0 – Stecker, Hub oder Gerät prüfen"
+            }
+            result.append(Hint(level: .warning, text: text))
+        } else if devices.isEmpty, hasUSB2, !hasUSB3, !hasThunderbolt, let speed = cable?.speedCode, speed >= 1 {
             result.append(Hint(level: .info, text: "Gerät läuft nur mit USB 2.0 – das Kabel könnte mehr"))
         }
         if !hasData, power == nil, kind == .usbC {
             result.append(Hint(level: .info, text: "Verbunden, aber weder Daten noch Strom"))
         }
         return result
+    }
+}
+
+/// USB-Gerät an einem Anschluss (IOUSBHostDevice)
+struct USBDevice: Identifiable, Equatable {
+    let id: UInt64
+    let name: String
+    let vendor: String?
+    /// Tatsächliche Verbindung in Bit/s (bei Geräten hinter Hubs höchstens so schnell wie der Hub)
+    let linkSpeed: Int64
+    /// USB-Version, die das Gerät kann (bcdUSB, z. B. 0x0320)
+    let usbVersion: Int
+    let isHub: Bool
+    let viaHub: Bool
+
+    /// Gerät kann USB 3, ist aber nur mit USB 2 (≤ 480 Mbit/s) verbunden
+    var couldBeFaster: Bool { usbVersion >= 0x0300 && linkSpeed > 0 && linkSpeed <= 480_000_000 }
+
+    var speedLabel: String {
+        switch linkSpeed {
+        case 0: return "–"
+        case ..<1_000_000_000:
+            let mbit = Double(linkSpeed) / 1_000_000
+            return "\(PowerSource.Option.number(mbit)) Mbit/s"
+        default:
+            return "\(PowerSource.Option.number(Double(linkSpeed) / 1_000_000_000)) Gbit/s"
+        }
     }
 }

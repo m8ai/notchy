@@ -274,18 +274,25 @@ Links, Notizen und Ideen für später merken und per Suche oder Tag wiederfinden
 
 Zeigt für jeden USB-C- und den MagSafe-Anschluss, was gerade angeschlossen ist und was das
 Kabel kann. Die Idee stammt von [WhatCable](https://github.com/darrylmorley/whatcable)
-(MIT); Notchy liest dieselben Daten aus der IORegistry, ganz ohne Berechtigung.
+und [CablePeek](https://github.com/diegobruegger-prog/cablepeek) (beide MIT); Notchy liest
+dieselben Daten aus der IORegistry, ganz ohne Berechtigung.
 
 - Links die Anschlüsse (grün = belegt, ⚠️ = Hinweis), rechts die Einzelheiten.
 - **Kabel** (aus dem E-Marker-Chip): Datenrate (USB 2.0 bis 80 Gbit/s), Ladeleistung
-  (60/100/240 W), aktiv oder passiv, Hersteller des Chips, USB-IF-Zertifizierung.
+  (60/100/240 W), aktiv oder passiv, ungefähre Länge, Hersteller des Chips,
+  USB-IF-Zertifizierung.
+- **USB-Geräte:** Name, Hersteller und tatsächliche Geschwindigkeit, auch hinter Hubs
+  (dann höchstens so schnell wie der Hub). Orange: Das Gerät kann USB 3, läuft aber nur
+  mit USB 2.0.
   Kabel ohne E-Marker sind meist einfache USB-2.0-Kabel bis 60 W.
 - **Netzteil:** höchste und aktuell ausgehandelte Leistung, alle Spannungsstufen (die
   genutzte grün), Akkustand (lädt / voll).
 - **Gerät:** Art (Netzteil, Hub/Dock, USB-Gerät) und Hersteller, wenn es sich meldet.
 - **Verbindung:** USB 2, USB 3, Thunderbolt, DisplayPort.
-- **Hinweise:** „Kabel bremst das Laden“ (Kabel schwächer als das Netzteil), Kabel ohne
-  E-Marker an starkem Netzteil, Gerät läuft nur mit USB 2.0, Überstrom.
+- **Hinweise:** „Kabel bremst das Laden“ (nur wenn das Netzteil mehr könnte und die
+  ausgehandelte Leistung an der Grenze des Kabels liegt, auch bei Kabeln ohne E-Marker),
+  Gerät läuft nur mit USB 2.0 (mit Ursache: Kabel, einfaches Ladekabel oder Stecker/Hub),
+  Überstrom.
 - Nur auf Macs mit Apple-Chip. Gelesen wird nur, solange der Tab offen ist (alle 1,5 s).
 
 ### Scrollen

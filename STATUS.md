@@ -189,7 +189,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | Erinnerungen | Listen, offene Einträge, abhaken, neu (mit Datum), löschen | EventKit | ✅ |
 | Musik | Titel, Cover, Fortschritt, Zurück/Play/Weiter; Apple Music, Spotify, Tidal | AppleScript + verteilte Benachrichtigungen; Tidal: Fenstertitel + Medientasten | ⚠️ (nur Ansicht ohne Player 🧪) |
 | Timer | Schnellwahl, freie Eingabe, Pause, +1 Min, Alarm (Ton, Mitteilung, Notch klappt auf), Restzeit im zugeklappten Notch, übersteht Neustart | `Date`-basiert, UNUserNotificationCenter | 🧪 Ablauf & Live-Anzeige · ⚠️ Knöpfe, Mitteilung |
-| Kabel | USB-C/MagSafe-Anschlüsse: Verbindungsart, Kabel-E-Marker (Datenrate, Watt, aktiv/passiv, Hersteller, XID), Netzteil-Stufen mit ausgehandelter, Gerät, Hinweise (Kabel bremst Laden, kein E-Marker, nur USB 2.0, Überstrom); Idee nach WhatCable (MIT) | IORegistry: `AppleHPMInterfaceType10/11/…`, `IOPortTransportComponentCCUSBPDSOP`/`SOPp`, `IOPortFeaturePowerSource`, `AppleSmartBattery`; Abfrage 1,5 s nur bei offenem Tab | 🧪 Auslesen ohne Kabel, Ansicht + Hinweise mit Beispieldaten · ⚠️ echte Kabel/Netzteile |
+| Kabel | USB-C/MagSafe-Anschlüsse: Verbindungsart, Kabel-E-Marker (Datenrate, Watt, aktiv/passiv, Länge aus der Latenz, Hersteller, XID), USB-Geräte mit Name und echter Geschwindigkeit (auch hinter Hubs), Netzteil-Stufen mit ausgehandelter, PD-Gegenüber, Hinweise (Kabel bremst Laden nur bei Vertrag an der Kabelgrenze, USB-3-Gerät läuft mit USB 2.0, Überstrom); Idee nach WhatCable und CablePeek (MIT), am 14.12.2026 mit beiden abgeglichen | IORegistry: Anschlüsse über `IOPort` (Fallback `AppleHPMInterfaceType…`/`AppleTCControllerType…`), `IOPortTransportComponentCCUSBPDSOP`/`SOPp` (`Metadata`→`VDOs`), `IOPortFeaturePowerSource` auch unter `IOPortFeaturePowerIn`, USB-Geräte über `AppleUSBHostPort` (`UsbIOPort` → Anschlussname) und `IOUSBHostDevice` (`UsbLinkSpeed`, `bcdUSB`, `bDeviceClass`), `AppleSmartBattery`; Abfrage 1,5 s nur bei offenem Tab | 🧪 Auslesen ohne Kabel (Anschlussnamen passen zu `UsbIOPort`), Ansicht + Hinweise mit Beispieldaten · ⚠️ echte Kabel/Netzteile/USB-Geräte |
 | Scrollen | Scrollrichtung für Trackpad (stufenlos, auch Magic Mouse) und Mausrad (Raster) getrennt, waagerecht wahlweise mit; Idee nach Scroll Reverser (Apache 2.0) | Aktiver `CGEventTap` (Session, hinten angehängt) auf eigenem Thread; dreht `DeltaAxis`, `PointDeltaAxis`, `FixedPtDeltaAxis`; läuft nur, wenn eingeschaltet, berechtigt, Tab an und etwas umzukehren ist; Systemeinstellung über `com.apple.swipescrolldirection` | 🧪 Umkehr-Logik, Tap Ende zu Ende (Lausch-Tap), Ansicht · ⚠️ echtes Trackpad/Mausrad, Magic Mouse |
 | Later | Links/Notizen/Ideen merken, `#tags` in der Eingabe, Art automatisch, Seitentitel laden, Suche, Tag- und Art-Filter, Bearbeiten, Löschen mit Rückgängig, Links/Text auf den Notch ziehen | JSON-Datei, NSDataDetector, LinkPresentation | 🧪 Eingabe-Auswertung, Titel laden, Ansicht · ⚠️ Mausbedienung, Bearbeiten, Ziehen |
 
@@ -246,12 +246,12 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   `--dry` laufen lassen und die Screenshots prüfen. Schutz: Ist der eigene Hintergrund nicht
   sichtbar (Vollbild-App, anderer Schreibtisch), bricht es ab und verwirft die Aufnahme.
   Mitteilungsbanner oben rechts könnten am rechten Rand ins Bild ragen.
-- **Kabel:** Schlüssel und Datenformate der IORegistry stammen aus WhatCable und der
-  USB-PD-Spezifikation, mit echtem Kabel noch nicht geprüft (beim Bau steckte nichts).
-  Speed-Code 2 heißt bei USB4-Kabeln 20 statt 10 Gbit/s. Keine Zuordnung angeschlossener
-  USB-Geräte (Name, tatsächliche Geschwindigkeit), keine Thunderbolt-Topologie, keine
-  MagSafe-Kabelkennung, keine Mitteilung beim Einstecken. Die Herstellerliste ist kurz,
-  sonst steht die Vendor-ID da.
+- **Kabel:** Schlüssel und Datenformate der IORegistry stammen aus WhatCable, CablePeek und
+  der USB-PD-Spezifikation, mit echtem Kabel noch nicht geprüft (beim Bau steckte nichts).
+  Die USB-Schlüssel (`UsbLinkSpeed`, `USB Product Name`, `bcdUSB`) ebenso. USB-Geräte
+  hinter einem Thunderbolt-Dock hängen an dessen eigenem USB-Controller und erscheinen
+  deshalb nicht. Keine Thunderbolt-Topologie, keine Displays, keine MagSafe-Kabelkennung,
+  keine Einblendung beim Einstecken. Die Herstellerliste ist kurz, sonst steht die Vendor-ID da.
 - **Scrollen:** Für Bedienungshilfen gibt es keinen Usage-Text in der Info.plist (macOS
   kennt dafür keinen Schlüssel). Die Magic Mouse zählt als Trackpad, weil nur nach
   stufenlos/Raster unterschieden wird (Scroll Reverser fragt dafür das HID-Gerät über
@@ -294,6 +294,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `d282619` | Scroll-Tab: Hinweis „Idee nach Scroll Reverser“ aus der Oberfläche entfernt (steht weiter im README) |
 | `246c4de` | Leistungsprüfung mit Kabel- und Scroll-Tab: keine Engstelle gefunden, Messwerkzeug `--perf-selftest` |
 | `e0df5e5` | Kalender: Monatsübersicht und „Nächste 7 Tage“ 6 pt tiefer (Klickpunkte im Video angepasst) |
+| _nächster_ | Kabel-Tab mit WhatCable/CablePeek abgeglichen: Anschlüsse über `IOPort`, Netzteil auch unter „Power In“, Ladewarnung nur bei Vertrag an der Kabelgrenze, USB-Geräte mit Geschwindigkeit, Kabellänge |
 
 ## 10. Offene Fragen an den Nutzer
 

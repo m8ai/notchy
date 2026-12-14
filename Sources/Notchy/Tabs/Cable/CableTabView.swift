@@ -111,6 +111,7 @@ private struct PortDetail: View {
                     HStack(alignment: .top, spacing: 16) {
                         VStack(alignment: .leading, spacing: 10) {
                             cableSection
+                            devicesSection
                             connectionSection
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,8 +139,9 @@ private struct PortDetail: View {
                 if let watts = cable.maxWatts, let amps = cable.maxAmps {
                     Row("Strom", "\(watts) W (\(Int(amps)) A\(cable.supportsEPR ? ", EPR" : ""))")
                 }
-                Row("Art", cable.isActiveCable || port.activeCable
-                    ? (port.opticalCable ? "aktiv, optisch" : "aktiv") : "passiv")
+                let kind = cable.isActiveCable || port.activeCable
+                    ? (port.opticalCable ? "aktiv, optisch" : "aktiv") : "passiv"
+                Row("Art", [kind, cable.lengthLabel].compactMap { $0 }.joined(separator: " · "))
                 Row("E-Marker", cable.vendorLabel)
                 if cable.xid != 0 { Row("USB-IF", "zertifiziert (XID \(cable.xid))") }
             } else if port.kind == .magSafe {
@@ -160,6 +162,44 @@ private struct PortDetail: View {
                 Text(labels.joined(separator: " · "))
                     .font(.system(size: 11))
                     .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder private var devicesSection: some View {
+        let devices = port.endDevices
+        if !devices.isEmpty {
+            Section(title: "USB-Geräte") {
+                ForEach(devices) { device in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(device.name)
+                                .lineLimit(1)
+                            if let vendor = device.vendor, !vendor.isEmpty {
+                                Text(vendor)
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(.white.opacity(0.45))
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        if device.couldBeFaster {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 9))
+                                .foregroundStyle(.orange)
+                                .help("Kann USB 3, läuft aber nur mit USB 2.0")
+                        }
+                        Text(device.speedLabel)
+                            .monospacedDigit()
+                            .foregroundStyle(device.couldBeFaster ? Color.orange : .white.opacity(0.8))
+                    }
+                    .font(.system(size: 11))
+                }
+                if let hub = port.devices.first(where: \.isHub) {
+                    Text("über \(hub.name)")
+                        .font(.system(size: 9))
+                        .foregroundStyle(.white.opacity(0.45))
+                }
             }
         }
     }

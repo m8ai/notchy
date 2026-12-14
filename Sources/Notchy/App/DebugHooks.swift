@@ -199,9 +199,12 @@ enum DebugHooks {
         let store = CableStore.shared
         store.refresh()
         for port in store.ports {
-            print("\(port.name): \(port.headline.title) · Verbindung: \(port.transportLabels.joined(separator: ", "))")
+            print("\(port.name) [\(port.registryName)]: \(port.headline.title) · Verbindung: \(port.transportLabels.joined(separator: ", "))")
+            for device in port.devices {
+                print("  USB: \(device.name)\(device.isHub ? " (Hub)" : "") · \(device.speedLabel) · USB \(String(format: "%X.%02X", device.usbVersion >> 8, device.usbVersion & 0xFF))\(device.viaHub ? " · über Hub" : "")")
+            }
             if let cable = port.cable {
-                print("  Kabel: \(cable.speedLabel ?? "–") · \(cable.maxWatts.map { "\($0) W" } ?? "–") · \(cable.vendorLabel) · VDOs \(cable.vdos.map { String(format: "%08X", $0) })")
+                print("  Kabel: \(cable.speedLabel ?? "–") · \(cable.maxWatts.map { "\($0) W" } ?? "–") · \(cable.lengthLabel ?? "Länge ?") · \(cable.vendorLabel) · VDOs \(cable.vdos.map { String(format: "%08X", $0) })")
             }
             if let partner = port.partner {
                 print("  Gerät: \(partner.partnerKind ?? "–") · \(partner.vendorLabel) · VDOs \(partner.vdos.map { String(format: "%08X", $0) })")
