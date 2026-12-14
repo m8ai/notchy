@@ -293,6 +293,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `ccf0dc1` | Scroll-Tab nach Scroll Reverser: Richtung für Trackpad und Mausrad getrennt (Event-Tap); `--scroll-selftest`, `--scroll-tap-selftest` |
 | `d282619` | Scroll-Tab: Hinweis „Idee nach Scroll Reverser“ aus der Oberfläche entfernt (steht weiter im README) |
 | `246c4de` | Leistungsprüfung mit Kabel- und Scroll-Tab: keine Engstelle gefunden, Messwerkzeug `--perf-selftest` |
+| _nächster_ | Kalender: Monatsübersicht und „Nächste 7 Tage“ 6 pt tiefer (Klickpunkte im Video angepasst) |
 
 ## 10. Offene Fragen an den Nutzer
 

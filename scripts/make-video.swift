@@ -36,7 +36,7 @@ let LATER_ROW2 = at(50, 219)
 let LATER_TAG = at(-18.5, 131)           // Tag-Chip „#notchy“ der Later-Beispieldaten
 let TIMER_25 = at(-64, 225)
 let TIMER_START = at(229, 259.5)
-let CAL_JOIN_ROW = at(145, 237)          // Termin mit Beitreten-Knopf in der Liste
+let CAL_JOIN_ROW = at(145, 243)          // Termin mit Beitreten-Knopf in der Liste
 let FILE_ICON = at(407, 420)
 let DROP = at(0, 230)
 let REST = at(300, 545)                  // Ruheposition der Maus, abseits der Untertitel
@@ -55,7 +55,7 @@ let CAL_DAY: CGPoint = {
         .compactMap { cal.date(byAdding: .day, value: $0, to: today) }
         .first { cal.isDate($0, equalTo: today, toGranularity: .month) } ?? today
     let index = cal.dateComponents([.day], from: gridStart, to: day).day!
-    return at(-235 + 30.25 * CGFloat(index % 7), 133 + 27 * CGFloat(index / 7))
+    return at(-235 + 30.25 * CGFloat(index % 7), 139 + 27 * CGFloat(index / 7))
 }()
 
 // MARK: Beispielbild

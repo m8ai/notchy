@@ -43,6 +43,8 @@ struct CalendarTabView: View {
                 }
             }
         }
+        // Etwas Abstand zur Tab-Leiste, wirkt ruhiger
+        .padding(.top, 6)
     }
 
     private var listHeader: some View {
