@@ -294,7 +294,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `d282619` | Scroll-Tab: Hinweis „Idee nach Scroll Reverser“ aus der Oberfläche entfernt (steht weiter im README) |
 | `246c4de` | Leistungsprüfung mit Kabel- und Scroll-Tab: keine Engstelle gefunden, Messwerkzeug `--perf-selftest` |
 | `e0df5e5` | Kalender: Monatsübersicht und „Nächste 7 Tage“ 6 pt tiefer (Klickpunkte im Video angepasst) |
-| _nächster_ | Kabel-Tab mit WhatCable/CablePeek abgeglichen: Anschlüsse über `IOPort`, Netzteil auch unter „Power In“, Ladewarnung nur bei Vertrag an der Kabelgrenze, USB-Geräte mit Geschwindigkeit, Kabellänge |
+| `cee7f68` | Kabel-Tab mit WhatCable/CablePeek abgeglichen: Anschlüsse über `IOPort`, Netzteil auch unter „Power In“, Ladewarnung nur bei Vertrag an der Kabelgrenze, USB-Geräte mit Geschwindigkeit, Kabellänge |
 
 ## 10. Offene Fragen an den Nutzer
 
