@@ -26,6 +26,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Later (Links, Notizen, Ideen mit Suche und Tags) | 🆕 |
 | Kabel (was steckt in welchem USB-C-Anschluss, was kann das Kabel, wie wird geladen) | 🆕 |
 | Scrollen (Scrollrichtung für Trackpad und Mausrad getrennt) | 🆕 |
+| Hintergrundgeräusche (die 16 Klänge von macOS, mit Lautstärke und Timer) | 🆕 |
 
 ## Bauen
 
@@ -312,6 +313,21 @@ Tab trennt beides, wie [Scroll Reverser](https://github.com/pilotmoon/Scroll-Rev
 - Läuft im Hintergrund weiter, auch wenn der Notch zu ist. Wird der Tab in den
   Einstellungen ausgeschaltet, gilt wieder die Systemeinstellung.
 
+### Hintergrundgeräusche
+
+Die Klänge aus Bedienungshilfen → Audio → Hintergrundgeräusche, direkt im Notch. In der
+Tab-Leiste heißt der Tab kurz „Geräusche“.
+
+- 16 Klänge mit den Namen von macOS: helles, ausgewogenes und dunkles Rauschen, Ozean,
+  Regen, Regen auf dem Dach, Fluss, Nacht, Ruhige Nacht, Feuer, Dampf, Gespräche im
+  Hintergrund, Flugzeug, Bahn, Bus, Boot.
+- Klick auf eine Kachel spielt den Klang (ein anderer wird übergeblendet), nochmal
+  klicken hält an. Links: Abspielen/Anhalten, Lautstärke, „Stoppen nach“ (15 Min bis
+  2 Std, blendet dann aus).
+- Läuft weiter, wenn der Notch zuklappt; dort stehen dann Symbol und Name.
+- Notchy spielt die Klangdateien von macOS selbst ab (nahtlose Schleife). Die
+  Systemfunktion und das Kontrollzentrum bleiben davon unberührt.
+
 ### Versteckte Testoptionen
 
 ```bash
@@ -332,13 +348,15 @@ build/Notchy.app/Contents/MacOS/Notchy --cable-dump                       # Ansc
 build/Notchy.app/Contents/MacOS/Notchy --scroll-selftest                  # Umkehr an künstlichen Ereignissen prüfen
 build/Notchy.app/Contents/MacOS/Notchy --scroll-tap-selftest              # Tap echt prüfen (scrollt 1 Zeile hin und zurück)
 build/Notchy.app/Contents/MacOS/Notchy --perf-selftest                    # Laufzeit häufiger Abfragen messen
+build/Notchy.app/Contents/MacOS/Notchy --ambient-selftest                 # alle Hintergrundgeräusche laden, Schleifenübergang prüfen
+open build/Notchy.app --args --pin-open -selectedTab ambient --ambient Rain -ambientVolume 0   # Wiedergabe lautlos starten
 ```
 
 ## Berechtigungen
 
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
-| Notch, Zwischenablage, Quick Tools, Later, Kabel | keine | – |
+| Notch, Zwischenablage, Quick Tools, Later, Kabel, Hintergrundgeräusche | keine | – |
 | Kalender | Kalender (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Kalender → Notchy → „Vollzugriff“ |
 | Timer | Mitteilungen (optional) | Wird beim ersten Start eines Timers abgefragt. Ohne Erlaubnis gibt es trotzdem Ton und den aufgeklappten Notch. |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
@@ -408,6 +426,7 @@ Sources/Notchy/
     Later/                    # Links, Notizen, Ideen mit Tags
     Cable/                    # USB-C-Anschlüsse, Kabel, Netzteil (IORegistry)
     Scroll/                   # Scrollrichtung je Gerät (Event-Tap)
+    Ambient/                  # Hintergrundgeräusche (AVAudioEngine)
 ```
 
 ### Neuen Tab hinzufügen
@@ -421,7 +440,9 @@ NotchTab(id: "beispiel", title: "Beispiel", systemImage: "star") {
 },
 ```
 
-Die Tab-Leiste zeigt das Symbol automatisch an (aktiv mit Namen). Über `NotchViewModel.activity` kann ein
+Die Tab-Leiste zeigt das Symbol automatisch an (aktiv mit Namen). Ist der Name zu lang,
+gibt `shortTitle:` eine Kurzform für Tab-Leiste und Kopfzeile vor (die Einstellungen
+zeigen weiter `title`). Über `NotchViewModel.activity` kann ein
 Tab im zugeklappten Notch etwas anzeigen (Symbol + kurzer Text), wie der Timer. Mit `acceptsFileDrops: true` öffnet
 sich der Notch beim Darüberziehen von Dateien direkt mit diesem Tab, mit
 `acceptsLinkDrops: true` beim Darüberziehen von Links oder Text. Die View bekommt das

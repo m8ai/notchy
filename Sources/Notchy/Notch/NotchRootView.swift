@@ -104,7 +104,7 @@ struct ExpandedNotchView: View {
                 HStack(spacing: 8) {
                     Image(systemName: selectedTab.systemImage)
                         .font(.system(size: 13, weight: .semibold))
-                    Text(selectedTab.title)
+                    Text(selectedTab.barTitle)
                         .font(.system(size: 14, weight: .bold))
                         .lineLimit(1)
                 }
@@ -176,7 +176,7 @@ struct TabBarButton: View {
                     .font(.system(size: 14, weight: .medium))
                     .frame(width: 22)
                 if isActive {
-                    Text(tab.title)
+                    Text(tab.barTitle)
                         .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
                         .fixedSize()

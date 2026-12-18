@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 
 /// Versteckte Startoptionen zum Testen ohne Mausbedienung:
@@ -21,6 +22,8 @@ import SwiftUI
 ///   --scroll-selftest              Scroll-Umkehr an künstlichen Ereignissen prüfen, Status ausgeben, beenden
 ///   --scroll-tap-selftest          Tap echt einschalten, je 1 Zeile hin und zurück scrollen, Ergebnis ausgeben, beenden
 ///   --perf-selftest                Laufzeit häufiger Abfragen messen (Kabel, Scroll, Berechtigung), ausgeben, beenden
+///   --ambient-selftest             Alle Hintergrundgeräusche laden, Länge und Übergang der Schleife prüfen, beenden
+///   --ambient <id>                 Hintergrundgeräusch starten (z. B. Rain; mit -ambientVolume 0 lautlos)
 ///   --cable-dump                   USB-C-/MagSafe-Anschlüsse auslesen, ausgeben, beenden (mit --cable-demo: Beispiele)
 @MainActor
 enum DebugHooks {
@@ -72,6 +75,13 @@ enum DebugHooks {
         }
         if args.contains("--perf-selftest") {
             perfSelfTest()
+        }
+        if args.contains("--ambient-selftest") {
+            ambientSelfTest()
+        }
+        if let i = args.firstIndex(of: "--ambient"), i + 1 < args.count,
+           let sound = AmbientSound.available.first(where: { $0.id == args[i + 1] }) {
+            AmbientPlayer.shared.play(sound)
         }
         if args.contains("--cable-dump") {
             cableDump()
@@ -191,6 +201,30 @@ enum DebugHooks {
                 let c = state.config
                 if c.reverseContinuous { ScrollReverser.invert(e, vertical: true, horizontal: c.horizontal) }
             }
+        }
+        exit(0)
+    }
+
+    /// Lädt jede Datei wie der Player und vergleicht den Sprung am Schleifenübergang
+    /// (letzte → erste Probe) mit dem typischen Sprung zwischen zwei Proben.
+    private static func ambientSelfTest() {
+        print("Vorhanden: \(AmbientSound.available.count) von \(AmbientSound.all.count)")
+        for sound in AmbientSound.all {
+            guard let buffer = AmbientPlayer.loopBuffer(url: sound.url), let data = buffer.floatChannelData else {
+                print("\(sound.title): nicht lesbar ✗")
+                continue
+            }
+            let n = Int(buffer.frameLength)
+            var seam: Float = 0, typical: Float = 0
+            for ch in 0..<Int(buffer.format.channelCount) {
+                let x = data[ch]
+                seam = max(seam, abs(x[0] - x[n - 1]))
+                var sum: Float = 0
+                for i in stride(from: 1, to: n, by: 7) { sum += abs(x[i] - x[i - 1]) }
+                typical = max(typical, sum / Float(n / 7))
+            }
+            let ratio = typical > 0 ? seam / typical : 0
+            print("\(sound.title.padding(toLength: 26, withPad: " ", startingAt: 0)) \(String(format: "%5.1f s", Double(n) / buffer.format.sampleRate))  Übergang \(String(format: "%4.1f", ratio))× typisch \(ratio < 6 ? "✓" : "⚠️")")
         }
         exit(0)
     }

@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         TimerStore.shared.notch = notch?.model // Restzeit im zugeklappten Notch, Alarm öffnet ihn
         CalendarStore.shared.notch = notch?.model // kündigt Termine im zugeklappten Notch an
         CalendarStore.shared.start()
+        AmbientPlayer.shared.notch = notch?.model // laufendes Hintergrundgeräusch im zugeklappten Notch
         ScrollReverser.shared.start() // Scrollrichtung umkehren, falls eingeschaltet
         statusItem = StatusItemController()
 

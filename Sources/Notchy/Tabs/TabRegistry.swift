@@ -11,6 +11,9 @@ struct NotchTab: Identifiable {
     /// Stabile ID (wird für den zuletzt gewählten Tab gespeichert)
     let id: String
     let title: String
+    /// Kürzerer Name für Kopfzeile und Tab-Leiste (nil = `title`); in den Einstellungen steht immer `title`
+    var shortTitle: String?
+    var barTitle: String { shortTitle ?? title }
     /// SF-Symbol-Name für Titel und Tab-Leiste
     let systemImage: String
     /// Tab nimmt Dateien an: Zieht man Dateien auf den Notch, öffnet er sich mit diesem Tab.
@@ -19,10 +22,11 @@ struct NotchTab: Identifiable {
     var acceptsLinkDrops = false
     let content: @MainActor () -> AnyView
 
-    init(id: String, title: String, systemImage: String, acceptsFileDrops: Bool = false,
+    init(id: String, title: String, shortTitle: String? = nil, systemImage: String, acceptsFileDrops: Bool = false,
          acceptsLinkDrops: Bool = false, content: @escaping @MainActor () -> AnyView) {
         self.id = id
         self.title = title
+        self.shortTitle = shortTitle
         self.systemImage = systemImage
         self.acceptsFileDrops = acceptsFileDrops
         self.acceptsLinkDrops = acceptsLinkDrops
@@ -64,6 +68,10 @@ enum TabRegistry {
         },
         NotchTab(id: ScrollReverser.tabID, title: "Scrollen", systemImage: "arrow.up.arrow.down") {
             AnyView(ScrollTabView())
+        },
+        NotchTab(id: AmbientPlayer.tabID, title: "Hintergrundgeräusche", shortTitle: "Geräusche",
+                 systemImage: "waveform") {
+            AnyView(AmbientTabView())
         },
     ]
 
