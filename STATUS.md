@@ -306,6 +306,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `e0df5e5` | Kalender: Monatsübersicht und „Nächste 7 Tage“ 6 pt tiefer (Klickpunkte im Video angepasst) |
 | `cee7f68` | Kabel-Tab mit WhatCable/CablePeek abgeglichen: Anschlüsse über `IOPort`, Netzteil auch unter „Power In“, Ladewarnung nur bei Vertrag an der Kabelgrenze, USB-Geräte mit Geschwindigkeit, Kabellänge |
 | `729b6ed` | Hintergrundgeräusche-Tab: 16 Klänge von macOS, nahtlose Schleife, Lautstärke, Timer, Anzeige im Notch; `shortTitle` für Tabs |
+| _nächster_ | Hintergrundgeräusche: Symbol und Name mittig in den Kacheln, alle Kacheln gleich hoch |
 
 ## 10. Offene Fragen an den Nutzer
 

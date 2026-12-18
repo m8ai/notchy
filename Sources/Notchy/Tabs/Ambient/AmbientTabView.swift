@@ -136,11 +136,12 @@ private struct SoundTile: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
-                    .frame(height: 24, alignment: .top)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(isPlaying ? Color.teal : .white.opacity(isSelected ? 1 : 0.8))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 5)
+            .padding(.horizontal, 4)
+            // Symbol und Name mittig in der Kachel, alle Kacheln gleich hoch
+            .frame(maxWidth: .infinity, minHeight: 58, maxHeight: 58)
             .background(
                 RoundedRectangle(cornerRadius: 8)
                     .fill(Color.white.opacity(isSelected ? 0.14 : (hovering ? 0.09 : 0.05)))
