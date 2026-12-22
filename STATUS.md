@@ -328,7 +328,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `729b6ed` | Hintergrundgeräusche-Tab: 16 Klänge von macOS, nahtlose Schleife, Lautstärke, Timer, Anzeige im Notch; `shortTitle` für Tabs |
 | `2c2ea15` | Hintergrundgeräusche: Symbol und Name mittig in den Kacheln, alle Kacheln gleich hoch |
 | `b0526a6` | Leistung: Timer-Tab, Bilder in der Zwischenablage, Musik-Status, Kalender-Laden und Audio-Start optimiert; Tests `--timer-selftest`, `--clipboard-selftest` |
-| _nächster_ | Zuklappen läuft ruhiger, der Inhalt schrumpft mit; Messwerkzeug `--anim-selftest` |
+| `ef0eaaf` | Zuklappen läuft ruhiger, der Inhalt schrumpft mit; Messwerkzeug `--anim-selftest` |
 
 ## 10. Offene Fragen an den Nutzer
 
