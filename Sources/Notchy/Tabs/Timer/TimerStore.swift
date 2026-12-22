@@ -122,6 +122,7 @@ final class TimerStore: NSObject, ObservableObject {
     func pause() {
         guard case let .running(end) = phase else { return }
         phase = .paused(remaining: max(0, end.timeIntervalSinceNow))
+        stopTicker()
         cancelNotification()
         persist()
         updateActivity()
@@ -178,11 +179,21 @@ final class TimerStore: NSObject, ObservableObject {
     private func startTicker() {
         now = Date()
         updateActivity()
-        guard ticker == nil else { return }
-        let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+        scheduleTick()
+    }
+
+    /// Weckt genau dann, wenn die angezeigte Sekunde umspringt (einmal pro Sekunde statt viermal).
+    /// Jeder Schritt wird neu berechnet, damit es auch nach dem Ruhezustand wieder passt.
+    private func scheduleTick() {
+        stopTicker()
+        guard case let .running(end) = phase else { return }
+        let left = max(0, end.timeIntervalSinceNow)
+        let untilNextSecond = left - (left.rounded(.up) - 1)
+        // 5 ms später, damit die neue Sekunde sicher erreicht ist
+        let t = Timer(timeInterval: max(0, untilNextSecond) + 0.005, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        t.tolerance = 0.05
+        t.tolerance = 0.02
         RunLoop.main.add(t, forMode: .common)
         ticker = t
     }
@@ -193,13 +204,13 @@ final class TimerStore: NSObject, ObservableObject {
     }
 
     private func tick() {
-        let previousText = Self.format(remaining)
         now = Date()
         switch phase {
         case let .running(end) where end <= now:
             finish()
         case .running:
-            if Self.format(remaining) != previousText { updateActivity() }
+            updateActivity()
+            scheduleTick()
         default:
             stopTicker()
         }

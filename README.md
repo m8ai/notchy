@@ -348,6 +348,8 @@ build/Notchy.app/Contents/MacOS/Notchy --cable-dump                       # Ansc
 build/Notchy.app/Contents/MacOS/Notchy --scroll-selftest                  # Umkehr an künstlichen Ereignissen prüfen
 build/Notchy.app/Contents/MacOS/Notchy --scroll-tap-selftest              # Tap echt prüfen (scrollt 1 Zeile hin und zurück)
 build/Notchy.app/Contents/MacOS/Notchy --perf-selftest                    # Laufzeit häufiger Abfragen messen
+build/Notchy.app/Contents/MacOS/Notchy --timer-selftest                  # Sekundentakt, Pause und Ablauf des Timers prüfen
+build/Notchy.app/Contents/MacOS/Notchy --clipboard-selftest              # Verlauf mit eigener Zwischenablage prüfen
 build/Notchy.app/Contents/MacOS/Notchy --ambient-selftest                 # alle Hintergrundgeräusche laden, Schleifenübergang prüfen
 open build/Notchy.app --args --pin-open -selectedTab ambient --ambient Rain -ambientVolume 0   # Wiedergabe lautlos starten
 ```

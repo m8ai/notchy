@@ -100,11 +100,12 @@ final class RemindersStore: ObservableObject {
 
     private let store = EKEventStore()
     private var observer: NSObjectProtocol?
+    private lazy var changeThrottle = ReloadThrottle { [weak self] in self?.reload() }
     private var fetchGeneration = 0
 
     private init() {
         observer = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reload() }
+            MainActor.assumeIsolated { self?.changeThrottle.trigger() }
         }
         reload()
     }

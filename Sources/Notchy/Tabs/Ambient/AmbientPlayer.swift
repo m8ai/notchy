@@ -74,8 +74,11 @@ final class AmbientPlayer: ObservableObject {
         didSet { updateActivity() }
     }
 
-    private let engine = AVAudioEngine()
+    /// Erst beim ersten Abspielen angelegt, damit Notchy das Audiosystem sonst gar nicht lädt
+    private lazy var engine: AVAudioEngine = makeEngine()
     private let player = AVAudioPlayerNode()
+    /// Für `--ambient-selftest`
+    var isEngineRunning: Bool { engine.isRunning }
     private var buffers: [String: AVAudioPCMBuffer] = [:]
     private var fadeTimer: Timer?
     private var stopTimer: Timer?
@@ -87,6 +90,10 @@ final class AmbientPlayer: ObservableObject {
         current = AmbientSound.available.first { $0.id == saved } ?? AmbientSound.available.first ?? AmbientSound.all[1]
         volume = d.object(forKey: Self.volumeKey) != nil ? min(max(d.double(forKey: Self.volumeKey), 0), 1) : 0.5
         stopAfter = d.integer(forKey: Self.stopAfterKey)
+    }
+
+    private func makeEngine() -> AVAudioEngine {
+        let engine = AVAudioEngine()
         engine.attach(player)
         // Kopfhörer ein/aus, anderes Ausgabegerät: Engine stoppt, also neu verbinden und weiterspielen
         configObserver = NotificationCenter.default.addObserver(
@@ -94,6 +101,7 @@ final class AmbientPlayer: ObservableObject {
         ) { _ in
             MainActor.assumeIsolated { AmbientPlayer.shared.restartAfterConfigChange() }
         }
+        return engine
     }
 
     // MARK: Bedienung
@@ -137,6 +145,7 @@ final class AmbientPlayer: ObservableObject {
             guard let self, !self.isPlaying else { return }
             self.player.stop()
             self.engine.stop()
+            self.buffers.removeAll() // neu laden dauert nur wenige Millisekunden
         }
     }
 

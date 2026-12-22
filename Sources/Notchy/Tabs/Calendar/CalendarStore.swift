@@ -68,12 +68,13 @@ final class CalendarStore: ObservableObject {
 
     private let store = EKEventStore()
     private var observer: NSObjectProtocol?
+    private lazy var changeThrottle = ReloadThrottle { [weak self] in self?.reload() }
     private var tick: Timer?
 
     private init() {
         access = isDemo ? .granted : Self.currentAccess()
         observer = NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reload() }
+            MainActor.assumeIsolated { self?.changeThrottle.trigger() }
         }
         UserDefaults.standard.register(defaults: [Self.liveActivityKey: true])
     }

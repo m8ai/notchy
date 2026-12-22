@@ -11,9 +11,12 @@ final class ClipboardStore: ObservableObject {
     @Published private(set) var entries: [ClipboardEntry] = []
 
     let directory: URL
+    let pasteboard: NSPasteboard
     private let imagesDirectory: URL
     private let indexURL: URL
     private var lastChangeCount: Int
+    /// Zählt beim Leeren hoch, damit ein noch laufendes Bild verworfen wird
+    private var clearRevision = 0
     private var timer: Timer?
     private let thumbnails = NSCache<NSString, NSImage>()
 
@@ -28,13 +31,22 @@ final class ClipboardStore: ObservableObject {
     ]
 
     private init() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Notchy/Clipboard", isDirectory: true)
+        let base: URL
+        if CommandLine.arguments.contains("--clipboard-selftest") {
+            // Eigene Zwischenablage und eigener Ordner: echte Daten bleiben unberührt
+            pasteboard = NSPasteboard.withUniqueName()
+            base = FileManager.default.temporaryDirectory
+                .appendingPathComponent("Notchy-Clipboard-Test-\(UUID().uuidString)", isDirectory: true)
+        } else {
+            pasteboard = .general
+            base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("Notchy/Clipboard", isDirectory: true)
+        }
         directory = base
         imagesDirectory = base.appendingPathComponent("Images", isDirectory: true)
         indexURL = base.appendingPathComponent("history.json")
         try? FileManager.default.createDirectory(at: imagesDirectory, withIntermediateDirectories: true)
-        lastChangeCount = NSPasteboard.general.changeCount
+        lastChangeCount = pasteboard.changeCount
         load()
     }
 
@@ -49,10 +61,13 @@ final class ClipboardStore: ObservableObject {
         timer = t
     }
 
+    /// Für `--clipboard-selftest`: Ist dieser Stand schon bemerkt?
+    func hasSeen(changeCount: Int) -> Bool { lastChangeCount == changeCount }
+
     // MARK: Erfassen
 
     private func poll() {
-        let pb = NSPasteboard.general
+        let pb = pasteboard
         guard pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount
         // Tab ausgeschaltet → kein Verlauf
@@ -66,27 +81,46 @@ final class ClipboardStore: ObservableObject {
         if let text = pb.string(forType: .string),
            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             addText(text)
-        } else if let png = Self.pngData(from: pb) {
-            addImage(png)
+        } else if let data = Self.imageData(from: pb) {
+            captureImage(data)
         }
     }
 
-    private static func pngData(from pb: NSPasteboard) -> Data? {
-        if let png = pb.data(forType: .png) { return png }
-        if let tiff = pb.data(forType: .tiff),
-           let rep = NSBitmapImageRep(data: tiff),
-           let png = rep.representation(using: .png, properties: [:]) {
-            return png
-        }
-        if let image = NSImage(pasteboard: pb),
-           let tiff = image.tiffRepresentation,
-           let rep = NSBitmapImageRep(data: tiff) {
-            return rep.representation(using: .png, properties: [:])
-        }
-        return nil
+    /// Bilddaten so, wie sie in der Zwischenablage liegen (PNG bevorzugt, sonst TIFF)
+    private static func imageData(from pb: NSPasteboard) -> Data? {
+        pb.data(forType: .png) ?? pb.data(forType: .tiff) ?? NSImage(pasteboard: pb)?.tiffRepresentation
     }
 
-    private static func fingerprint(_ data: Data, prefix: String) -> String {
+    /// Fertig aufbereitetes Bild für den Verlauf
+    struct PreparedImage: Sendable {
+        let png: Data
+        let fingerprint: String
+        let width: Int?
+        let height: Int?
+    }
+
+    /// Umwandeln und Prüfsumme dauern bei einem Bild in Bildschirmgröße rund 200 ms,
+    /// deshalb im Hintergrund. Sonst stünde Notchy so lange still.
+    private func captureImage(_ data: Data) {
+        let date = Date()
+        let revision = clearRevision
+        Task {
+            let prepared = await Task.detached(priority: .utility) { Self.prepareImage(data) }.value
+            // Zwischendurch geleert? Dann soll das Bild nicht wieder auftauchen.
+            guard let prepared, revision == clearRevision else { return }
+            addImage(prepared, date: date)
+        }
+    }
+
+    nonisolated static func prepareImage(_ data: Data) -> PreparedImage? {
+        guard let rep = NSBitmapImageRep(data: data) else { return nil }
+        let isPNG = data.starts(with: [0x89, 0x50, 0x4E, 0x47])
+        guard let png = isPNG ? data : rep.representation(using: .png, properties: [:]) else { return nil }
+        return PreparedImage(png: png, fingerprint: fingerprint(png, prefix: "i:"),
+                             width: rep.pixelsWide, height: rep.pixelsHigh)
+    }
+
+    nonisolated private static func fingerprint(_ data: Data, prefix: String) -> String {
         prefix + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
@@ -98,30 +132,33 @@ final class ClipboardStore: ObservableObject {
         trimAndSave()
     }
 
-    private func addImage(_ png: Data) {
-        let fp = Self.fingerprint(png, prefix: "i:")
-        if bumpExisting(fingerprint: fp) { return }
+    private func addImage(_ image: PreparedImage, date: Date) {
+        if bumpExisting(fingerprint: image.fingerprint, date: date) { return }
         let id = UUID()
         let fileName = "\(id.uuidString).png"
         do {
-            try png.write(to: imagesDirectory.appendingPathComponent(fileName), options: .atomic)
+            try image.png.write(to: imagesDirectory.appendingPathComponent(fileName), options: .atomic)
         } catch {
             NSLog("Notchy: Bild konnte nicht gespeichert werden: \(error)")
             return
         }
-        let rep = NSBitmapImageRep(data: png)
-        entries.insert(ClipboardEntry(id: id, kind: .image, imageFileName: fileName,
-                                      imagePixelWidth: rep?.pixelsWide, imagePixelHeight: rep?.pixelsHigh,
-                                      fingerprint: fp, date: Date()), at: 0)
+        insert(ClipboardEntry(id: id, kind: .image, imageFileName: fileName,
+                              imagePixelWidth: image.width, imagePixelHeight: image.height,
+                              fingerprint: image.fingerprint, date: date))
         trimAndSave()
     }
 
+    /// Nach Zeitpunkt einsortieren: Während ein Bild aufbereitet wird, kann schon etwas Neueres kopiert worden sein.
+    private func insert(_ entry: ClipboardEntry) {
+        entries.insert(entry, at: entries.firstIndex { $0.date <= entry.date } ?? entries.endIndex)
+    }
+
     /// Schiebt einen vorhandenen Eintrag mit gleichem Inhalt nach oben.
-    private func bumpExisting(fingerprint: String) -> Bool {
+    private func bumpExisting(fingerprint: String, date: Date = Date()) -> Bool {
         guard let index = entries.firstIndex(where: { $0.fingerprint == fingerprint }) else { return false }
         var entry = entries.remove(at: index)
-        entry.date = Date()
-        entries.insert(entry, at: 0)
+        entry.date = max(entry.date, date)
+        insert(entry)
         save()
         return true
     }
@@ -130,7 +167,7 @@ final class ClipboardStore: ObservableObject {
 
     /// Legt den Eintrag erneut in die Zwischenablage.
     func copy(_ entry: ClipboardEntry) {
-        let pb = NSPasteboard.general
+        let pb = pasteboard
         switch entry.kind {
         case .text:
             guard let text = entry.text else { return }
@@ -155,6 +192,7 @@ final class ClipboardStore: ObservableObject {
     }
 
     func clearAll() {
+        clearRevision += 1
         entries.forEach(removeImageFile(of:))
         entries.removeAll()
         save()

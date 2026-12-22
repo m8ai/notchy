@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import Combine
 import SwiftUI
 
 /// Versteckte Startoptionen zum Testen ohne Mausbedienung:
@@ -8,6 +9,9 @@ import SwiftUI
 ///   --open-editor <bild.png>       Bild direkt im Screenshot-Editor öffnen
 ///   --editor-selftest <in> <out>   Markierungen zeichnen, zuschneiden, als PNG sichern, beenden
 ///   --timer <dauer>                Timer starten, z. B. „8s“, „7:30“, „5“
+///   --clipboard-selftest           Text und Bilder über eine eigene Zwischenablage erfassen (echter Verlauf bleibt unberührt)
+///   --timer-selftest               Sekundentakt, Pause, Weiter und Ablauf prüfen (ca. 6 s, ein Ton), ausgeben, beenden
+///   --timer-cancel                 Laufenden Timer samt geplanter Mitteilung abbrechen (Aufräumen nach Tests)
 ///   --parse-durations <a> <b> …    Eingaben wie „7:30“ auswerten, ausgeben, beenden
 ///   --stage <dateien …>            Dateien im File-Tools-Tab ablegen (ohne Aktion)
 ///   --filetool <aktion> <dateien …> File-Tools-Aktion ausführen, Ergebnis ausgeben, beenden
@@ -21,7 +25,7 @@ import SwiftUI
 ///   --cable-demo                   Kabel-Tab mit Beispielanschlüssen (Dock, Netzteil mit zu schwachem Kabel)
 ///   --scroll-selftest              Scroll-Umkehr an künstlichen Ereignissen prüfen, Status ausgeben, beenden
 ///   --scroll-tap-selftest          Tap echt einschalten, je 1 Zeile hin und zurück scrollen, Ergebnis ausgeben, beenden
-///   --perf-selftest                Laufzeit häufiger Abfragen messen (Kabel, Scroll, Berechtigung), ausgeben, beenden
+///   --perf-selftest                Laufzeit häufiger Abfragen messen (Kabel, Scroll, Bilder, Musik-Status …), ausgeben, beenden
 ///   --ambient-selftest             Alle Hintergrundgeräusche laden, Länge und Übergang der Schleife prüfen, beenden
 ///   --ambient <id>                 Hintergrundgeräusch starten (z. B. Rain; mit -ambientVolume 0 lautlos)
 ///   --cable-dump                   USB-C-/MagSafe-Anschlüsse auslesen, ausgeben, beenden (mit --cable-demo: Beispiele)
@@ -41,6 +45,15 @@ enum DebugHooks {
         if let i = args.firstIndex(of: "--timer"), i + 1 < args.count, let seconds = TimerStore.parse(args[i + 1]) {
             TimerStore.shared.duration = seconds
             TimerStore.shared.start()
+        }
+        if args.contains("--timer-selftest") {
+            timerSelfTest()
+        }
+        if args.contains("--clipboard-selftest") {
+            clipboardSelfTest()
+        }
+        if args.contains("--timer-cancel") {
+            TimerStore.shared.cancel()
         }
         if let i = args.firstIndex(of: "--parse-durations") {
             for text in args[(i + 1)...] {
@@ -202,7 +215,146 @@ enum DebugHooks {
                 if c.reverseContinuous { ScrollReverser.invert(e, vertical: true, horizontal: c.horizontal) }
             }
         }
+        backgroundWorkSelfTest(measure)
         exit(0)
+    }
+
+    private static func clipboardSelfTest() {
+        func check(_ name: String, _ ok: Bool) { print("\(name) \(ok ? "✓" : "✗")") }
+        func wait(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+        let store = ClipboardStore.shared
+        let pb = store.pasteboard
+        func image(_ gray: CGFloat, size: Int) -> Data? {
+            guard let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+            ctx.setFillColor(gray: gray, alpha: 1)
+            ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+            return ctx.makeImage().flatMap { NSBitmapImageRep(cgImage: $0).tiffRepresentation }
+        }
+        func put(_ data: Data?) {
+            pb.clearContents()
+            pb.setData(data, forType: .tiff)
+        }
+        guard pb.name != .general, store.entries.isEmpty else { print("Kein eigener Testbereich ✗"); exit(1) }
+
+        let first = image(0.2, size: 400)
+        put(first)
+        wait(1.5)
+        let entry = store.entries.first
+        check("Bild (TIFF) erfasst", entry?.kind == .image && entry?.imagePixelWidth == 400
+            && entry.flatMap(store.imageURL(for:)).map { FileManager.default.fileExists(atPath: $0.path) } == true
+            && entry.flatMap(store.thumbnail(for:)) != nil)
+        pb.clearContents()
+        pb.setString("Text danach", forType: .string)
+        wait(1)
+        check("Text steht über dem Bild", store.entries.map(\.kind) == [.text, .image])
+        put(first)
+        wait(1.5)
+        check("Gleiches Bild rückt nach oben, kein Doppel", store.entries.map(\.kind) == [.image, .text])
+        // Großes Bild erfassen und sofort leeren: Es darf nicht nachträglich auftauchen
+        put(image(0.7, size: 5000))
+        let count = pb.changeCount
+        while !store.hasSeen(changeCount: count) { wait(0.005) }
+        store.clearAll()
+        wait(1.5)
+        check("Leeren verwirft laufendes Bild", store.entries.isEmpty)
+        pb.releaseGlobally()
+        try? FileManager.default.removeItem(at: store.directory)
+        exit(0)
+    }
+
+    private static func timerSelfTest() {
+        func check(_ name: String, _ ok: Bool) { print("\(name) \(ok ? "✓" : "✗")") }
+        let timer = TimerStore.shared
+        var shown: [String] = [], updates = 0
+        let observer = timer.$now.dropFirst().sink { _ in
+            updates += 1
+            DispatchQueue.main.async { shown.append(TimerStore.format(timer.remaining)) }
+        }
+        func wait(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+        timer.duration = 5
+        timer.start()
+        wait(2.5)
+        print("Anzeige: \(shown.joined(separator: " → "))")
+        check("Eine Aktualisierung je Sekunde (\(updates) in 2,5 s)", shown == ["00:05", "00:04", "00:03"] && updates == 3)
+        timer.pause()
+        let paused = updates
+        wait(1.2)
+        check("Pause: keine Aktualisierung", updates == paused)
+        timer.resume()
+        timer.addMinute()
+        check("Weiter und +1 Min: \(TimerStore.format(timer.remaining))", timer.remaining > 62 && timer.remaining <= 63)
+        timer.cancel()
+        timer.duration = 1
+        timer.start()
+        let end = timer.endDate ?? .distantPast
+        var finished: Date?
+        let phaseObserver = timer.$phase.sink { if $0 == .finished { finished = Date() } }
+        wait(1.5)
+        let late = finished.map { $0.timeIntervalSince(end) } ?? .infinity
+        check(String(format: "Ablauf %.0f ms nach dem Ende", late * 1000), late >= 0 && late < 0.1)
+        phaseObserver.cancel()
+        timer.dismiss()
+        observer.cancel()
+        exit(0)
+    }
+
+    /// Bilder, Musik-Status und Sammel-Laden mit künstlichen Daten prüfen (ohne Zwischenablage, Player oder Kalender)
+    private static func backgroundWorkSelfTest(_ measure: (String, Int, () -> Void) -> Void) {
+        func check(_ name: String, _ ok: Bool) { print("\(name) \(ok ? "✓" : "✗")") }
+
+        // Bild in Bildschirmgröße mit feinem Muster, damit das Packen nicht zu leicht ist
+        let width = 3420, height = 2224
+        if let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                               space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                               bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue), let data = ctx.data {
+            let pixels = data.bindMemory(to: UInt32.self, capacity: width * height)
+            var seed: UInt32 = 1
+            for i in 0..<(width * height) {
+                seed = seed &* 1_664_525 &+ 1_013_904_223
+                pixels[i] = UInt32(i % width / 14) &* 0x010101 &+ ((seed >> 24) & 0x07)
+            }
+            if let cg = ctx.makeImage(), let tiff = NSBitmapImageRep(cgImage: cg).tiffRepresentation {
+                var image: ClipboardStore.PreparedImage?
+                measure("Zwischenablage: Bild aufbereiten", 1) { image = ClipboardStore.prepareImage(tiff) }
+                check("  TIFF → PNG, Größe stimmt", image?.width == width && image?.height == height
+                    && NSBitmapImageRep(data: image?.png ?? Data())?.pixelsWide == width)
+                if let png = image?.png {
+                    check("  PNG bleibt unverändert", ClipboardStore.prepareImage(png)?.png == png)
+                    var cover: NSImage?
+                    measure("Musik: Cover verkleinern", 1) { cover = MusicController.artworkImage(png) }
+                    check("  Cover höchstens 450 Pixel", (cover?.representations.first?.pixelsWide ?? .max) <= 450)
+                }
+            }
+        }
+
+        let start = Date()
+        var old = NowPlaying(player: .appleMusic, title: "A", artist: "B", album: "C", isPlaying: true,
+                             position: 10, duration: 200, trackID: "1")
+        old.positionDate = start
+        func later(_ position: Double, playing: Bool = true, id: String = "1") -> NowPlaying {
+            var np = old
+            np.position = position
+            np.isPlaying = playing
+            np.trackID = id
+            np.positionDate = start.addingTimeInterval(1)
+            return np
+        }
+        check("Musik: läuft weiter → kein Neuzeichnen", MusicController.isContinuation(old, later(11.1)))
+        check("Musik: Spulen, Pause, neuer Titel → neu",
+              !MusicController.isContinuation(old, later(60)) && !MusicController.isContinuation(old, later(11, playing: false))
+                && !MusicController.isContinuation(old, later(11, id: "2")) && !MusicController.isContinuation(old, nil))
+        check("Musik: ID-Umrechnung", MusicController.persistentID(NSNumber(value: Int64(-1))) == "FFFFFFFFFFFFFFFF"
+            && MusicController.persistentID(NSNumber(value: Int64(0x1A2B))) == "0000000000001A2B")
+
+        var runs = 0
+        let throttle = ReloadThrottle(interval: 0.2) { runs += 1 }
+        for _ in 0..<20 { throttle.trigger() }
+        let immediately = runs
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        check("Kalender: 20 Änderungen → 2-mal laden (\(runs))", immediately == 1 && runs == 2)
     }
 
     /// Lädt jede Datei wie der Player und vergleicht den Sprung am Schleifenübergang
@@ -225,6 +377,21 @@ enum DebugHooks {
             }
             let ratio = typical > 0 ? seam / typical : 0
             print("\(sound.title.padding(toLength: 26, withPad: " ", startingAt: 0)) \(String(format: "%5.1f s", Double(n) / buffer.format.sampleRate))  Übergang \(String(format: "%4.1f", ratio))× typisch \(ratio < 6 ? "✓" : "⚠️")")
+        }
+        // Wiedergabe nur lautlos prüfen: `--ambient-selftest -ambientVolume 0`
+        let player = AmbientPlayer.shared
+        if player.volume == 0, let sound = AmbientSound.available.first {
+            func wait(_ seconds: Double) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+            var ok = true
+            for _ in 0..<2 { // zweimal: nach dem Stoppen ist der Speicher geleert und muss neu geladen werden
+                player.play(sound)
+                wait(1)
+                ok = ok && player.isPlaying && player.isEngineRunning && player.errorMessage == nil
+                player.stop()
+                wait(1)
+                ok = ok && !player.isPlaying && !player.isEngineRunning
+            }
+            print("Abspielen, Stoppen, erneut abspielen \(ok ? "✓" : "✗")")
         }
         exit(0)
     }

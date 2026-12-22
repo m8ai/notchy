@@ -79,6 +79,9 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--filetool <aktion> <dateien …>` | Quick-Tools-Dateiaktion ausführen, Ergebnis ausgeben, beenden |
 | `--calendar-demo` | Kalender mit Beispielterminen (einer in 8 Min → Ankündigung), liest den echten Kalender nicht |
 | `--timer <dauer>` | Timer starten (`8s`, `7:30`, `5`) |
+| `--timer-selftest` | Sekundentakt, Pause, Weiter, +1 Min und Ablauf prüfen (ca. 6 s, ein Ton). Ändert die Timer-Einstellungen, vorher sichern |
+| `--timer-cancel` | laufenden Timer samt geplanter Mitteilung abbrechen (Aufräumen nach Tests) |
+| `--clipboard-selftest` | Text und Bilder über eine eigene Zwischenablage und einen temporären Ordner erfassen; der echte Verlauf bleibt unberührt |
 | `--parse-durations <a> <b> …` | Zeit-Eingaben auswerten, ausgeben, beenden |
 | `--later-demo` | Later mit Beispieldaten, speichert nichts (echte Einträge bleiben unberührt) |
 | `--later-parse <a> <b> …` | Later-Schnelleingaben auswerten (Text, Tags, Link), ausgeben, beenden |
@@ -86,8 +89,8 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--cable-demo` | Kabel-Tab mit Beispielanschlüssen (Thunderbolt-Dock, 96-W-Netzteil mit 60-W-Kabel, MagSafe frei) |
 | `--scroll-selftest` | Umkehr an künstlichen Scroll-Ereignissen (Zeilen/Pixel, mit/ohne waagerecht), Status (System natürlich, Bedienungshilfen) |
 | `--scroll-tap-selftest` | echter Tap: Lausch-Tap dahinter, je +1/−1 Zeile mit und ohne Umkehr (netto kein Scrollen), löscht seine Einstellungen wieder |
-| `--perf-selftest` | Laufzeit häufiger Abfragen (Kabel lesen, Scroll-`update()`, Berechtigung, Systemeinstellung, Umkehr je Ereignis), ausgeben, beenden |
-| `--ambient-selftest` | alle 16 Hintergrundgeräusche wie der Player laden (mit Überblendung), Länge und Sprung am Schleifenübergang ausgeben, beenden |
+| `--perf-selftest` | Laufzeit häufiger Abfragen (Kabel lesen, Scroll-`update()`, Berechtigung, Systemeinstellung, Umkehr je Ereignis, Bild aufbereiten, Cover verkleinern) plus Prüfung von Musik-Status und Sammel-Laden, ausgeben, beenden |
+| `--ambient-selftest` | alle 16 Hintergrundgeräusche wie der Player laden (mit Überblendung), Länge und Sprung am Schleifenübergang ausgeben, beenden. Mit `-ambientVolume 0` zusätzlich lautlos Abspielen/Stoppen prüfen |
 | `--ambient <id>` | Hintergrundgeräusch starten, z. B. `Rain`; **mit `-ambientVolume 0` lautlos** (sonst hörbar!) |
 | `--cable-dump` | Anschlüsse aus der IORegistry lesen (VDOs, Netzteil-Stufen, Hinweise), ausgeben, beenden; mit `--cable-demo` die Beispiele |
 
@@ -111,7 +114,7 @@ Sources/Notchy/
   App/        main.swift (NSApplication, .accessory), AppDelegate (Start, unsichtbares
               Hauptmenü für ⌘C/⌘V/⌘Z), StatusItemController (Menüleiste),
               SettingsWindow, LoginItem (SMAppService), Settings (UserDefaults-Keys),
-              DebugHooks
+              DebugHooks, ReloadThrottle (fasst viele Änderungsmeldungen zusammen)
   Notch/      NotchPanel (randloses NSPanel über der Menüleiste, nonactivating),
               NotchController (Position, Maus-Erkennung, Auf-/Zuklappen, Datei-Drag),
               NotchViewModel (Zustand, Größen, Hover-Bereiche, Live-Anzeige),
@@ -230,6 +233,19 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   bei offenem Tab), Scroll-`update()` 2 µs, Umkehr je Scroll-Ereignis 0,08 µs.
   Mausbewegungen verfälschen die Zahl der Aufwachvorgänge in `top`, weil die
   globalen Maus-Monitore bei jeder Bewegung feuern.
+- **Leistung, Durchgang 22.12.2026:** Nach 4 Tagen Laufzeit 4 Min CPU-Zeit, kein nennenswertes
+  Speicherleck. Geändert:
+  - Timer: weckt einmal je Sekunde statt viermal, der Ring gleitet nur noch bei Timern bis
+    2 Min. Offener Timer-Tab (5 Min) vorher 6,2 %, jetzt 0,9 % CPU (gleiche Bedingungen,
+    Bildschirm gesperrt); eine frühere Messung der alten Version lag bei 12,5 %.
+  - Zwischenablage: Bilder werden im Hintergrund umgewandelt (Bildschirmgröße ca. 200–250 ms).
+  - Musik: Cover nur bei offenem Tab und verkleinert laden, kein Neuzeichnen, wenn der Titel
+    nur weiterläuft, keine aufgestauten Abfragen, Titel-ID aus der Mitteilung umgerechnet
+    (sonst lud das Cover doppelt). ⚠️ Nur mit künstlichen Daten geprüft, nicht mit einem Player.
+  - Kalender/Erinnerungen: viele Änderungsmeldungen kurz nacheinander lösen höchstens zwei
+    Ladevorgänge je 0,5 s aus.
+  - Hintergrundgeräusche: Audiosystem erst beim ersten Abspielen, Klangdaten nach dem Stoppen
+    freigeben.
 - **Kalender:** `events(in:)` speichert Ergebnisse bis zum nächsten `reload()`. Ändert sich
   ein Kalender, ohne dass `EKEventStoreChanged` kommt, sieht man das erst nach dem
   nächsten Laden (Tab öffnen, Tageswechsel).
@@ -307,6 +323,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `cee7f68` | Kabel-Tab mit WhatCable/CablePeek abgeglichen: Anschlüsse über `IOPort`, Netzteil auch unter „Power In“, Ladewarnung nur bei Vertrag an der Kabelgrenze, USB-Geräte mit Geschwindigkeit, Kabellänge |
 | `729b6ed` | Hintergrundgeräusche-Tab: 16 Klänge von macOS, nahtlose Schleife, Lautstärke, Timer, Anzeige im Notch; `shortTitle` für Tabs |
 | `2c2ea15` | Hintergrundgeräusche: Symbol und Name mittig in den Kacheln, alle Kacheln gleich hoch |
+| _nächster_ | Leistung: Timer-Tab, Bilder in der Zwischenablage, Musik-Status, Kalender-Laden und Audio-Start optimiert; Tests `--timer-selftest`, `--clipboard-selftest` |
 
 ## 10. Offene Fragen an den Nutzer
 

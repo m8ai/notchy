@@ -83,6 +83,8 @@ final class MusicController: ObservableObject {
     private var timer: Timer?
     private var lastActive: [MusicPlayer: Date] = [:]
     private var artworkRequests: Set<String> = []
+    /// Player mit noch laufender Statusabfrage
+    private var pendingStates: Set<MusicPlayer> = []
     private var observers: [NSObjectProtocol] = []
 
     nonisolated private static let separator = "\u{1E}"
@@ -143,8 +145,9 @@ final class MusicController: ObservableObject {
     }
 
     private func refreshRunning() {
-        runningPlayers = MusicPlayer.allCases.filter(\.isRunning)
-        for player in MusicPlayer.allCases where !runningPlayers.contains(player) {
+        let running = MusicPlayer.allCases.filter(\.isRunning)
+        if running != runningPlayers { runningPlayers = running }
+        for player in MusicPlayer.allCases where !running.contains(player) && states[player] != nil {
             states[player] = nil
         }
     }
@@ -162,13 +165,34 @@ final class MusicController: ObservableObject {
 
     private func update(_ player: MusicPlayer, with state: NowPlaying?) {
         let old = states[player]
-        states[player] = state
+        // Läuft derselbe Titel einfach weiter, zählt die Anzeige selbst hoch: nichts neu zeichnen
+        if !Self.isContinuation(old, state) { states[player] = state }
         if let state, state.isPlaying == true || old?.trackID != state.trackID {
             lastActive[player] = Date()
         }
-        if let state, !state.trackID.isEmpty, artworks[player]?.trackID != state.trackID {
+        // Cover nur bei offenem Tab laden; beim Öffnen wird ohnehin neu abgefragt
+        if timer != nil, let state, !state.trackID.isEmpty, artworks[player]?.trackID != state.trackID {
             loadArtwork(for: state)
         }
+    }
+
+    /// Gleicher Titel und Zustand, und die Position passt zur hochgezählten (auf 0,5 s genau)
+    nonisolated static func isContinuation(_ old: NowPlaying?, _ new: NowPlaying?) -> Bool {
+        guard let old, let new else { return old == nil && new == nil }
+        var aligned = new
+        aligned.position = old.position
+        aligned.positionDate = old.positionDate
+        guard aligned == old else { return false }
+        guard let expected = old.currentPosition(at: new.positionDate), let position = new.position else {
+            return old.position == nil && new.position == nil
+        }
+        return abs(expected - position) < 0.5
+    }
+
+    /// Die Mitteilung von Music nennt die ID als Zahl, AppleScript als 16-stelligen Hex-Text.
+    /// Ohne Umrechnung sähe derselbe Titel wie ein neuer aus, und das Cover lüde doppelt.
+    nonisolated static func persistentID(_ number: NSNumber) -> String {
+        String(format: "%016llX", UInt64(bitPattern: number.int64Value))
     }
 
     private func handleNotification(_ info: [AnyHashable: Any]?, player: MusicPlayer) {
@@ -179,7 +203,7 @@ final class MusicController: ObservableObject {
             return
         }
         let durationMS = (info["Total Time"] as? NSNumber ?? info["Duration"] as? NSNumber)?.doubleValue
-        let trackID = (info["Track ID"] as? String) ?? (info["PersistentID"] as? NSNumber)?.stringValue ?? ""
+        let trackID = (info["Track ID"] as? String) ?? (info["PersistentID"] as? NSNumber).map(Self.persistentID) ?? ""
         var state = states[player] ?? NowPlaying(player: player, title: "", artist: "", album: "", trackID: trackID)
         state.title = info["Name"] as? String ?? state.title
         state.artist = info["Artist"] as? String ?? state.artist
@@ -224,9 +248,12 @@ final class MusicController: ObservableObject {
     }
 
     private func fetchState(_ player: MusicPlayer) {
-        guard let source = stateScript(for: player) else { return }
+        // Antwortet ein Player nicht, sollen sich die Abfragen nicht aufstauen
+        guard !pendingStates.contains(player), let source = stateScript(for: player) else { return }
+        pendingStates.insert(player)
         runScript(source) { [weak self] result, errorCode in
             guard let self else { return }
+            self.pendingStates.remove(player)
             if errorCode == -1743 {
                 self.automationDenied.insert(player)
                 return
@@ -266,27 +293,42 @@ final class MusicController: ObservableObject {
 
     // MARK: Cover
 
+    /// Verkleinert laden: gezeigt werden 150 × 150 pt, manche Cover haben 3000 × 3000 Pixel (36 MB)
+    nonisolated static func artworkImage(_ data: Data) -> NSImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: 450,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+        ]
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return NSImage(data: data)
+        }
+        return NSImage(cgImage: cg, size: NSSize(width: cg.width / 3, height: cg.height / 3))
+    }
+
     private func loadArtwork(for state: NowPlaying) {
         let key = "\(state.player.rawValue):\(state.trackID)"
         guard !artworkRequests.contains(key) else { return }
         artworkRequests.insert(key)
-        let finish: @MainActor (NSImage?) -> Void = { [weak self] image in
-            guard let self else { return }
-            self.artworkRequests.remove(key)
-            if let image { self.artworks[state.player] = (state.trackID, image) }
+        // Verkleinern im Hintergrund, bei großen Covern dauert es über 50 ms
+        let finish: @MainActor (Data?) -> Void = { [weak self] data in
+            Task {
+                let image = await Task.detached(priority: .userInitiated) { data.flatMap(Self.artworkImage) }.value
+                guard let self else { return }
+                self.artworkRequests.remove(key)
+                if let image { self.artworks[state.player] = (state.trackID, image) }
+            }
         }
 
         switch state.player {
         case .appleMusic:
             runScript("tell application \"Music\" to get raw data of artwork 1 of current track") { result, _ in
-                finish(result.flatMap { NSImage(data: $0.data) })
+                finish(result?.data)
             }
         case .spotify:
             guard let url = state.artworkURL else { finish(nil); return }
-            Task {
-                let data = try? await URLSession.shared.data(from: url).0
-                finish(data.flatMap { NSImage(data: $0) })
-            }
+            Task { finish(try? await URLSession.shared.data(from: url).0) }
         case .tidal:
             finish(nil)
         }

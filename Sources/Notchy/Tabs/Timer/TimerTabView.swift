@@ -34,7 +34,9 @@ struct TimerTabView: View {
                 .trim(from: 0, to: timer.phase == .idle ? 1 : 1 - timer.progress + (finished ? 1 : 0))
                 .stroke(tint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-                .animation(.linear(duration: 0.25), value: timer.progress)
+                // Nur bei kurzen Timern gleiten lassen: Bei langen ist ein Schritt kaum 1 pt groß,
+                // und eine ständig laufende Animation kostete über 10 % CPU.
+                .animation(timer.total <= 120 ? .linear(duration: 0.25) : nil, value: timer.progress)
             VStack(spacing: 2) {
                 Text(finished ? "Fertig" : TimerStore.format(timer.remaining))
                     .font(.system(size: timer.remaining >= 3600 ? 26 : 32, weight: .semibold).monospacedDigit())
