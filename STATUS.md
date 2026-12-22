@@ -79,6 +79,7 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--filetool <aktion> <dateien …>` | Quick-Tools-Dateiaktion ausführen, Ergebnis ausgeben, beenden |
 | `--calendar-demo` | Kalender mit Beispielterminen (einer in 8 Min → Ankündigung), liest den echten Kalender nicht |
 | `--timer <dauer>` | Timer starten (`8s`, `7:30`, `5`) |
+| `--anim-selftest [--focused]` | Notch 6-mal auf- und zuklappen, Bildabstände messen, ausgeben, beenden (`--focused`: Fenster hat den Tastaturfokus) |
 | `--timer-selftest` | Sekundentakt, Pause, Weiter, +1 Min und Ablauf prüfen (ca. 6 s, ein Ton). Ändert die Timer-Einstellungen, vorher sichern |
 | `--timer-cancel` | laufenden Timer samt geplanter Mitteilung abbrechen (Aufräumen nach Tests) |
 | `--clipboard-selftest` | Text und Bilder über eine eigene Zwischenablage und einen temporären Ordner erfassen; der echte Verlauf bleibt unberührt |
@@ -233,6 +234,9 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   bei offenem Tab), Scroll-`update()` 2 µs, Umkehr je Scroll-Ereignis 0,08 µs.
   Mausbewegungen verfälschen die Zahl der Aufwachvorgänge in `top`, weil die
   globalen Maus-Monitore bei jeder Bewegung feuern.
+- **Zuklappen:** eigene Animation (`NotchRootView.collapseAnimation`, ohne Nachfedern), der Inhalt
+  schrumpft beim Ausblenden mit. Vorher blieb er starr stehen und wurde vom Rand abgeschnitten,
+  das wirkte hakelig. Per Bildschirmaufnahme Bild für Bild geprüft (normal, mit Fokus, mit Live-Anzeige).
 - **Leistung, Durchgang 22.12.2026:** Nach 4 Tagen Laufzeit 4 Min CPU-Zeit, kein nennenswertes
   Speicherleck. Geändert:
   - Timer: weckt einmal je Sekunde statt viermal, der Ring gleitet nur noch bei Timern bis
@@ -324,6 +328,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `729b6ed` | Hintergrundgeräusche-Tab: 16 Klänge von macOS, nahtlose Schleife, Lautstärke, Timer, Anzeige im Notch; `shortTitle` für Tabs |
 | `2c2ea15` | Hintergrundgeräusche: Symbol und Name mittig in den Kacheln, alle Kacheln gleich hoch |
 | `b0526a6` | Leistung: Timer-Tab, Bilder in der Zwischenablage, Musik-Status, Kalender-Laden und Audio-Start optimiert; Tests `--timer-selftest`, `--clipboard-selftest` |
+| _nächster_ | Zuklappen läuft ruhiger, der Inhalt schrumpft mit; Messwerkzeug `--anim-selftest` |
 
 ## 10. Offene Fragen an den Nutzer
 

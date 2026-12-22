@@ -4,6 +4,11 @@ import SwiftUI
 struct NotchRootView: View {
     @ObservedObject var model: NotchViewModel
 
+    /// Aufklappen federt leicht nach. Zuklappen läuft etwas ruhiger und ohne Nachfedern aus,
+    /// sonst springt die Form pro Bild bis zu 50 pt und wirkt hakelig.
+    static let expandAnimation = Animation.spring(response: 0.36, dampingFraction: 0.8)
+    static let collapseAnimation = Animation.spring(response: 0.42, dampingFraction: 1)
+
     var body: some View {
         let size = model.currentSize
         VStack(spacing: 0) {
@@ -11,14 +16,20 @@ struct NotchRootView: View {
                 if !model.isExpanded, let activity = model.activity {
                     CollapsedActivityView(activity: activity, geometry: model.geometry, wing: model.activityWing)
                         .frame(width: size.width, height: size.height)
-                        .transition(.opacity)
+                        // Erst einblenden, wenn die Form fast zu ist
+                        .transition(.asymmetric(
+                            insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.18)),
+                            removal: .opacity.animation(.easeIn(duration: 0.08))
+                        ))
                 }
                 if model.isExpanded {
                     ExpandedNotchView(model: model)
                         .frame(width: model.expandedSize.width, height: model.expandedSize.height)
                         .transition(.asymmetric(
                             insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.08)),
-                            removal: .opacity.animation(.easeIn(duration: 0.08))
+                            // Inhalt schrumpft mit der Form mit, statt vom Rand abgeschnitten zu werden
+                            removal: .opacity.animation(.easeOut(duration: 0.16))
+                                .combined(with: .scale(scale: 0.35, anchor: .top).animation(Self.collapseAnimation))
                         ))
                 }
             }
@@ -31,7 +42,7 @@ struct NotchRootView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(.spring(response: 0.36, dampingFraction: 0.8), value: model.isExpanded)
+        .animation(model.isExpanded ? Self.expandAnimation : Self.collapseAnimation, value: model.isExpanded)
         .animation(.spring(response: 0.36, dampingFraction: 0.8), value: model.activity != nil)
     }
 }

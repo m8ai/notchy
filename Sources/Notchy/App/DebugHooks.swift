@@ -10,6 +10,8 @@ import SwiftUI
 ///   --editor-selftest <in> <out>   Markierungen zeichnen, zuschneiden, als PNG sichern, beenden
 ///   --timer <dauer>                Timer starten, z. B. „8s“, „7:30“, „5“
 ///   --clipboard-selftest           Text und Bilder über eine eigene Zwischenablage erfassen (echter Verlauf bleibt unberührt)
+///   --anim-selftest [--focused]    Notch 6-mal auf- und zuklappen, Bildabstände messen, ausgeben, beenden
+///                                  (--focused: Fenster hat dabei den Tastaturfokus)
 ///   --timer-selftest               Sekundentakt, Pause, Weiter und Ablauf prüfen (ca. 6 s, ein Ton), ausgeben, beenden
 ///   --timer-cancel                 Laufenden Timer samt geplanter Mitteilung abbrechen (Aufräumen nach Tests)
 ///   --parse-durations <a> <b> …    Eingaben wie „7:30“ auswerten, ausgeben, beenden
@@ -45,6 +47,9 @@ enum DebugHooks {
         if let i = args.firstIndex(of: "--timer"), i + 1 < args.count, let seconds = TimerStore.parse(args[i + 1]) {
             TimerStore.shared.duration = seconds
             TimerStore.shared.start()
+        }
+        if args.contains("--anim-selftest"), let notch = TimerStore.shared.notch {
+            AnimationProbe.shared.run(notch, focused: args.contains("--focused"))
         }
         if args.contains("--timer-selftest") {
             timerSelfTest()
@@ -502,5 +507,49 @@ enum DebugHooks {
         try? doc.exportData()?.write(to: jpeg)
         print("jpeg: \(Int(doc.exportPixelSize.width))×\(Int(doc.exportPixelSize.height))")
         exit(0)
+    }
+}
+
+/// Misst beim Auf- und Zuklappen, in welchen Abständen der Haupt-Thread Bilder liefern kann.
+@MainActor
+final class AnimationProbe: NSObject {
+    static let shared = AnimationProbe()
+    private var link: CADisplayLink?
+    private var stamps: [CFTimeInterval] = []
+
+    @objc private func frame(_ link: CADisplayLink) { stamps.append(CACurrentMediaTime()) }
+
+    func run(_ notch: NotchViewModel, focused: Bool) {
+        guard let panel = NSApp.windows.first(where: { $0 is NotchPanel }), let view = panel.contentView else { exit(1) }
+        let link = view.displayLink(target: self, selector: #selector(frame(_:)))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            for round in 1...6 {
+                stamps = []
+                notch.isPinned = true
+                notch.expandHandler?()
+                try? await Task.sleep(for: .seconds(0.6))
+                report("Runde \(round) auf")
+                if focused { panel.makeKey() }
+                try? await Task.sleep(for: .seconds(0.5))
+                stamps = []
+                let start = CACurrentMediaTime()
+                notch.requestCollapse()
+                let blocked = (CACurrentMediaTime() - start) * 1000
+                try? await Task.sleep(for: .seconds(0.6))
+                report("Runde \(round) zu ", extra: String(format: " · Aufruf %.1f ms", blocked))
+                try? await Task.sleep(for: .seconds(0.3))
+            }
+            exit(0)
+        }
+    }
+
+    private func report(_ name: String, extra: String = "") {
+        let gaps = zip(stamps.dropFirst(), stamps).map { ($0 - $1) * 1000 }
+        guard let longest = gaps.max(), let typical = gaps.sorted().dropFirst(gaps.count / 2).first else { return }
+        let late = gaps.filter { $0 > typical * 1.5 }
+        print("\(name): \(stamps.count) Bilder · üblich \(String(format: "%.1f", typical)) ms · längste Lücke \(String(format: "%.1f", longest)) ms · verspätet \(late.count)\(extra)")
     }
 }
