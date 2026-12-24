@@ -265,6 +265,9 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   brauchen „Dennoch öffnen“ (steht in `Installation.txt`). Die Intel-Variante ist gebaut,
   aber auf keinem Intel-Mac getestet. Die versteckten Startoptionen sind auch im DMG-Build
   enthalten (nur per Kommandozeile erreichbar).
+- **Homebrew:** Der Cask liegt in `Casks/notchy.rb` in diesem Repo (Tap mit Adresse) und lädt das DMG
+  aus dem GitHub-Release. Prüfsumme und Release-Datei müssen zusammenpassen: ein veröffentlichtes
+  DMG nie austauschen, sondern eine neue Version anlegen (Schritte in der README).
 - **Vorstellungsvideo:** Die Klickpunkte in `scripts/make-video.swift` sind fest, relativ zur
   Bildschirmmitte und für 1710 × 1112 pt gemessen. Nach Layout-Änderungen erst
   `--dry` laufen lassen und die Screenshots prüfen. Schutz: Ist der eigene Hintergrund nicht
@@ -329,6 +332,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `2c2ea15` | Hintergrundgeräusche: Symbol und Name mittig in den Kacheln, alle Kacheln gleich hoch |
 | `b0526a6` | Leistung: Timer-Tab, Bilder in der Zwischenablage, Musik-Status, Kalender-Laden und Audio-Start optimiert; Tests `--timer-selftest`, `--clipboard-selftest` |
 | `ef0eaaf` | Zuklappen läuft ruhiger, der Inhalt schrumpft mit; Messwerkzeug `--anim-selftest` |
+| _nächster_ | Homebrew: Cask `Casks/notchy.rb`, Anleitung in der README, Release v1.0 mit DMG |
 
 ## 10. Offene Fragen an den Nutzer
 

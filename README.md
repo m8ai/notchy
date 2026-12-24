@@ -28,6 +28,28 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Scrollen (Scrollrichtung für Trackpad und Mausrad getrennt) | 🆕 |
 | Hintergrundgeräusche (die 16 Klänge von macOS, mit Lautstärke und Timer) | 🆕 |
 
+## Installieren mit Homebrew
+
+```bash
+brew tap m8ai/notchy https://github.com/m8ai/notchy
+brew trust --cask m8ai/notchy/notchy
+brew install --cask m8ai/notchy/notchy
+```
+
+Liegt Notchy schon unter „Programme“, beim Installieren `--force` ergänzen. Aktualisieren mit
+`brew upgrade --cask notchy`, entfernen mit `brew uninstall --cask notchy` (Daten bleiben
+erhalten, mit `--zap` werden auch sie gelöscht).
+
+Blockiert macOS den ersten Start: Systemeinstellungen → Datenschutz & Sicherheit →
+„Dennoch öffnen“ (die App ist nicht notarisiert).
+
+### Neue Version veröffentlichen
+
+1. `CFBundleShortVersionString` in `Support/Info.plist` erhöhen und `scripts/make-dmg.sh` ausführen.
+2. In `Casks/notchy.rb` `version` und `sha256` (`shasum -a 256 build/Notchy-<Version>.dmg`) eintragen,
+   committen und pushen.
+3. `gh release create v<Version> build/Notchy-<Version>.dmg --title "Notchy <Version>"`
+
 ## Bauen
 
 Voraussetzung: **Xcode** muss installiert sein (die Xcode-GUI wird nicht benutzt).
