@@ -2,7 +2,7 @@
 
 <img src="Support/AppIcon-1024.png" width="96" alt="Notchy-Icon">
 
-**Everything you need, right at the notch.** · Version 1.0
+**Everything you need, right at the notch.** · Version 1.1
 
 Ein schwarzer Bereich um die MacBook-Notch, der sich beim Überfahren mit der Maus
 aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
@@ -47,9 +47,10 @@ Blockiert macOS den ersten Start: Systemeinstellungen → Datenschutz & Sicherhe
 ### Neue Version veröffentlichen
 
 1. `CFBundleShortVersionString` in `Support/Info.plist` erhöhen und `scripts/make-dmg.sh` ausführen.
-2. In `Casks/notchy.rb` `version` und `sha256` (`shasum -a 256 build/Notchy-<Version>.dmg`) eintragen,
-   committen und pushen.
-3. `gh release create v<Version> build/Notchy-<Version>.dmg --title "Notchy <Version>"`
+2. Neue Versionsnummer committen und pushen, dann
+   `gh release create v<Version> build/Notchy-<Version>.dmg --title "Notchy <Version>"`
+3. Erst danach in `Casks/notchy.rb` `version` und `sha256` (`shasum -a 256 build/Notchy-<Version>.dmg`)
+   eintragen, committen und pushen. So zeigt der Cask nie auf einen fehlenden Download.
 
 ## Bauen
 
