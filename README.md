@@ -26,7 +26,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Later (Links, Notizen, Ideen mit Suche und Tags) | 🆕 |
 | Kabel (was steckt in welchem USB-C-Anschluss, was kann das Kabel, wie wird geladen) | 🆕 |
 | Scrollen (Scrollrichtung für Trackpad und Mausrad getrennt) | 🆕 |
-| Hintergrundgeräusche (die 16 Klänge von macOS, mit Lautstärke und Timer) | 🆕 |
+| Ambient (die 16 Hintergrundgeräusche von macOS, mit Lautstärke und Timer) | 🆕 |
 | Radio (Webradio mit Sendersuche, eigener Lautsprecher, AirPlay) | 🆕 |
 
 ## Installieren mit Homebrew
@@ -337,10 +337,9 @@ Tab trennt beides, wie [Scroll Reverser](https://github.com/pilotmoon/Scroll-Rev
 - Läuft im Hintergrund weiter, auch wenn der Notch zu ist. Wird der Tab in den
   Einstellungen ausgeschaltet, gilt wieder die Systemeinstellung.
 
-### Hintergrundgeräusche
+### Ambient
 
-Die Klänge aus Bedienungshilfen → Audio → Hintergrundgeräusche, direkt im Notch. In der
-Tab-Leiste heißt der Tab kurz „Geräusche“.
+Die Klänge aus Bedienungshilfen → Audio → Hintergrundgeräusche, direkt im Notch.
 
 - 16 Klänge mit den Namen von macOS: helles, ausgewogenes und dunkles Rauschen, Ozean,
   Regen, Regen auf dem Dach, Fluss, Nacht, Ruhige Nacht, Feuer, Dampf, Gespräche im
@@ -403,7 +402,7 @@ open build/Notchy.app --args --pin-open -selectedTab radio --radio-demo   # Radi
 
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
-| Notch, Zwischenablage, Quick Tools, Later, Kabel, Hintergrundgeräusche, Radio | keine | – |
+| Notch, Zwischenablage, Quick Tools, Later, Kabel, Ambient, Radio | keine | – |
 | Kalender | Kalender (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Kalender → Notchy → „Vollzugriff“ |
 | Timer | Mitteilungen (optional) | Wird beim ersten Start eines Timers abgefragt. Ohne Erlaubnis gibt es trotzdem Ton und den aufgeklappten Notch. |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |

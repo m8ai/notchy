@@ -146,7 +146,7 @@ Sources/Notchy/
 - **Live-Anzeige** (`NotchViewModel.activity`): zugeklappt wird der Notch um 2 × 72 pt
   breiter und zeigt links ein Symbol, rechts einen kurzen Text. Quellen setzen sie mit
   `setActivity(_:source:priority:)`, die höchste Priorität gewinnt: Timer 10, Kalender 5,
-  Geräusche und Radio 3.
+  Ambient und Radio 3.
 - Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
 - **Tab-Reihenfolge:** `TabRegistry.ordered(_:)` sortiert nach `tabOrder` (kommagetrennte
   IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu.
@@ -202,7 +202,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | Timer | Schnellwahl, freie Eingabe, Pause, +1 Min, Alarm (Ton, Mitteilung, Notch klappt auf), Restzeit im zugeklappten Notch, übersteht Neustart | `Date`-basiert, UNUserNotificationCenter | 🧪 Ablauf & Live-Anzeige · ⚠️ Knöpfe, Mitteilung |
 | Kabel | USB-C/MagSafe-Anschlüsse: Verbindungsart, Kabel-E-Marker (Datenrate, Watt, aktiv/passiv, Länge aus der Latenz, Hersteller, XID), USB-Geräte mit Name und echter Geschwindigkeit (auch hinter Hubs), Netzteil-Stufen mit ausgehandelter, PD-Gegenüber, Hinweise (Kabel bremst Laden nur bei Vertrag an der Kabelgrenze, USB-3-Gerät läuft mit USB 2.0, Überstrom); Idee nach WhatCable und CablePeek (MIT), am 14.12.2026 mit beiden abgeglichen | IORegistry: Anschlüsse über `IOPort` (Fallback `AppleHPMInterfaceType…`/`AppleTCControllerType…`), `IOPortTransportComponentCCUSBPDSOP`/`SOPp` (`Metadata`→`VDOs`), `IOPortFeaturePowerSource` auch unter `IOPortFeaturePowerIn`, USB-Geräte über `AppleUSBHostPort` (`UsbIOPort` → Anschlussname) und `IOUSBHostDevice` (`UsbLinkSpeed`, `bcdUSB`, `bDeviceClass`), `AppleSmartBattery`; Abfrage 1,5 s nur bei offenem Tab | 🧪 Auslesen ohne Kabel (Anschlussnamen passen zu `UsbIOPort`), Ansicht + Hinweise mit Beispieldaten · ⚠️ echte Kabel/Netzteile/USB-Geräte |
 | Scrollen | Scrollrichtung für Trackpad (stufenlos, auch Magic Mouse) und Mausrad (Raster) getrennt, waagerecht wahlweise mit; Idee nach Scroll Reverser (Apache 2.0) | Aktiver `CGEventTap` (Session, hinten angehängt) auf eigenem Thread; dreht `DeltaAxis`, `PointDeltaAxis`, `FixedPtDeltaAxis`; läuft nur, wenn eingeschaltet, berechtigt, Tab an und etwas umzukehren ist; Systemeinstellung über `com.apple.swipescrolldirection` | 🧪 Umkehr-Logik, Tap Ende zu Ende (Lausch-Tap), Ansicht · ⚠️ echtes Trackpad/Mausrad, Magic Mouse |
-| Hintergrundgeräusche (Tab-Leiste: „Geräusche“) | 16 Klänge von macOS mit deutschen Systemnamen, Kachel-Auswahl, Abspielen/Anhalten, Überblenden beim Wechsel, Lautstärke, „Stoppen nach“ 15 Min–2 Std, Anzeige im zugeklappten Notch (Priorität 3, unter Kalender und Timer) | Dateien aus `/System/Library/PrivateFrameworks/HearingUtilities.framework/Resources/<Name>.m4a` (dieselben wie die Systemfunktion), AVAudioEngine + AVAudioPlayerNode, ganze Datei als PCM mit 0,1 s Überblendung am Schleifenende; Engine läuft nur beim Abspielen | 🧪 alle Dateien laden, Schleifenübergang, Ansicht, Live-Anzeige, CPU (0,4 % zu, 0,7 % mit offenem Tab) · ⚠️ Hören, Ausgabegerät wechseln, Timer |
+| Ambient (bis 1.2 „Hintergrundgeräusche“ bzw. „Geräusche“) | 16 Klänge von macOS mit deutschen Systemnamen, Kachel-Auswahl, Abspielen/Anhalten, Überblenden beim Wechsel, Lautstärke, „Stoppen nach“ 15 Min–2 Std, Anzeige im zugeklappten Notch (Priorität 3, unter Kalender und Timer) | Dateien aus `/System/Library/PrivateFrameworks/HearingUtilities.framework/Resources/<Name>.m4a` (dieselben wie die Systemfunktion), AVAudioEngine + AVAudioPlayerNode, ganze Datei als PCM mit 0,1 s Überblendung am Schleifenende; Engine läuft nur beim Abspielen | 🧪 alle Dateien laden, Schleifenübergang, Ansicht, Live-Anzeige, CPU (0,4 % zu, 0,7 % mit offenem Tab) · ⚠️ Hören, Ausgabegerät wechseln, Timer |
 | Radio | Webradio: Suche und „Beliebt“ über radio-browser.info, eigene Stream-Adressen, gemerkte Sender als Kacheln, Titelanzeige, Lautstärke, Lautsprecher am Mac fest wählbar, AirPlay-Auswahl (Sonos, HomePod), Anzeige im zugeklappten Notch (Priorität 3) | Ein `AVPlayer` für alle Sender; `audioOutputDeviceUniqueID` + Core Audio für Geräte am Mac, `AVRoutePickerView` mit `player` für AirPlay; `NSAllowsArbitraryLoadsForMedia` für http-Sender | 🧪 `--radio-selftest` (stumm), Ansicht, AirPlay-Liste zeigt HomePod und alle Sonos-Räume · ⚠️ hörbarer Ton, Wiedergabe über AirPlay, Bluetooth-Kopfhörer, Mausbedienung |
 | Later | Links/Notizen/Ideen merken, `#tags` in der Eingabe, Art automatisch, Seitentitel laden, Suche, Tag- und Art-Filter, Bearbeiten, Löschen mit Rückgängig, Links/Text auf den Notch ziehen | JSON-Datei, NSDataDetector, LinkPresentation | 🧪 Eingabe-Auswertung, Titel laden, Ansicht · ⚠️ Mausbedienung, Bearbeiten, Ziehen |
 
@@ -291,7 +291,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   private API ab). Kein Umkehren nach App, keine eigene Schrittweite fürs Mausrad. Das
   IOHID-Feld im Ereignis wird nicht mitgedreht (Scroll Reverser tut das per privater API).
   Sollte eine App trotzdem falsch herum scrollen, liegt es vermutlich daran.
-- **Hintergrundgeräusche:** Die Klangdateien liegen in einem privaten Systemordner; ändert
+- **Ambient:** Die Klangdateien liegen in einem privaten Systemordner; ändert
   Apple Ort oder Namen, fehlen Kacheln (der Tab zeigt nur vorhandene). Es sind die kurzen,
   mitgelieferten Schleifen (9–22 s), nicht die längeren Versionen, die macOS bei Bedarf
   lädt. Keine Kopplung mit der Systemfunktion (Kontrollzentrum, Equalizer, „mit Medien
@@ -357,6 +357,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `7ba2ec5`, `a603b39` | Version 1.1 (Radio), Release v1.1 mit DMG und Cask; Debug-Infos mit lokalen Pfaden werden beim Bauen entfernt (in v1.0 noch enthalten) |
 | `3179afc` | Radio: Lautsprecher als anklickbare Liste statt Dropdown, letzte Zeile öffnet die AirPlay-Auswahl |
 | `edb92a2` | Version 1.2 (Lautsprecherliste), Release v1.2 mit DMG und Cask |
+| _nächster_ | Tab „Hintergrundgeräusche“ (kurz „Geräusche“) heißt überall „Ambient“ |
 
 ## 10. Offene Fragen an den Nutzer
 

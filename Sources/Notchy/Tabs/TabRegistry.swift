@@ -69,8 +69,7 @@ enum TabRegistry {
         NotchTab(id: ScrollReverser.tabID, title: "Scrollen", systemImage: "arrow.up.arrow.down") {
             AnyView(ScrollTabView())
         },
-        NotchTab(id: AmbientPlayer.tabID, title: "Hintergrundgeräusche", shortTitle: "Geräusche",
-                 systemImage: "waveform") {
+        NotchTab(id: AmbientPlayer.tabID, title: "Ambient", systemImage: "waveform") {
             AnyView(AmbientTabView())
         },
         NotchTab(id: RadioPlayer.tabID, title: "Radio", systemImage: "radio") {
