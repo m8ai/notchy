@@ -358,6 +358,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `3179afc` | Radio: Lautsprecher als anklickbare Liste statt Dropdown, letzte Zeile öffnet die AirPlay-Auswahl |
 | `edb92a2` | Version 1.2 (Lautsprecherliste), Release v1.2 mit DMG und Cask |
 | `10dc84e` | Tab „Hintergrundgeräusche“ (kurz „Geräusche“) heißt überall „Ambient“ |
+| `d25b134` | Version 1.3 (Tab „Ambient“), Release v1.3 mit DMG und Cask |
 
 ## 10. Offene Fragen an den Nutzer
 
