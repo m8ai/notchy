@@ -349,7 +349,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `b0526a6` | Leistung: Timer-Tab, Bilder in der Zwischenablage, Musik-Status, Kalender-Laden und Audio-Start optimiert; Tests `--timer-selftest`, `--clipboard-selftest` |
 | `ef0eaaf` | Zuklappen läuft ruhiger, der Inhalt schrumpft mit; Messwerkzeug `--anim-selftest` |
 | `add2328` | Homebrew: Cask `Casks/notchy.rb`, Anleitung in der README, Release v1.0 mit DMG |
-| _nächster_ | Radio-Tab: Sendersuche, gemerkte Sender, Lautsprecherwahl, AirPlay; Tab-Leiste enger (2 pt) für 12 Tabs; `--radio-demo`, `--radio-selftest` |
+| `00609b0` | Radio-Tab: Sendersuche, gemerkte Sender, Lautsprecherwahl, AirPlay; Tab-Leiste enger (2 pt) für 12 Tabs; `--radio-demo`, `--radio-selftest` |
 
 ## 10. Offene Fragen an den Nutzer
 
