@@ -2,7 +2,7 @@
 
 <img src="Support/AppIcon-1024.png" width="96" alt="Notchy-Icon">
 
-**Everything you need, right at the notch.** · Version 1.2
+**Everything you need, right at the notch.** · Version 1.3
 
 Ein schwarzer Bereich um die MacBook-Notch, der sich beim Überfahren mit der Maus
 aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
