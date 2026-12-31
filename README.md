@@ -27,7 +27,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Kabel (was steckt in welchem USB-C-Anschluss, was kann das Kabel, wie wird geladen) | 🆕 |
 | Scrollen (Scrollrichtung für Trackpad und Mausrad getrennt) | 🆕 |
 | Ambient (die 16 Hintergrundgeräusche von macOS, mit Lautstärke und Timer) | 🆕 |
-| Radio (Webradio mit Sendersuche, eigener Lautsprecher, AirPlay) | 🆕 |
+| Radio (Webradio mit Sendersuche, eigener Lautsprecher, AirPlay) | ✅ |
 
 ## Installieren mit Homebrew
 
