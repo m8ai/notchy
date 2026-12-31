@@ -350,6 +350,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `ef0eaaf` | Zuklappen läuft ruhiger, der Inhalt schrumpft mit; Messwerkzeug `--anim-selftest` |
 | `add2328` | Homebrew: Cask `Casks/notchy.rb`, Anleitung in der README, Release v1.0 mit DMG |
 | `00609b0` | Radio-Tab: Sendersuche, gemerkte Sender, Lautsprecherwahl, AirPlay; Tab-Leiste enger (2 pt) für 12 Tabs; `--radio-demo`, `--radio-selftest` |
+| `7ba2ec5`, `a603b39` | Version 1.1 (Radio), Release v1.1 mit DMG und Cask; Debug-Infos mit lokalen Pfaden werden beim Bauen entfernt (in v1.0 noch enthalten) |
 
 ## 10. Offene Fragen an den Nutzer
 

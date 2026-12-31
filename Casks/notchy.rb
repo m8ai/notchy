@@ -1,6 +1,6 @@
 cask "notchy" do
-  version "1.0"
-  sha256 "c4ad9327c293804dcf628c07c4796686b383787e64ea47824f9fb9b6c3419226"
+  version "1.1"
+  sha256 "8f0e90efb957dd629d3a59266b2326265c01de07b4b8ceb33bbce553a347d74e"
 
   url "https://github.com/m8ai/notchy/releases/download/v#{version}/Notchy-#{version}.dmg"
   name "Notchy"
