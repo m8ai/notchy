@@ -110,7 +110,7 @@ Notchy wieder normal starten (`open build/Notchy.app`).
 
 ```
 Package.swift                       # ein executableTarget „Notchy“
-Support/Info.plist                  # Version 1.1, Copyright, LSUIElement, Icon, Usage-Texte (Erinnerungen, Kalender, Apple Events)
+Support/Info.plist                  # Version 1.2, Copyright, LSUIElement, Icon, Usage-Texte (Erinnerungen, Kalender, Apple Events)
 Support/AppIcon.icns                # App-Icon (großes schwarzes „N“ auf Violett-Blau-Verlauf); neu zeichnen mit scripts/make-icon.sh (make-icon.swift)
 scripts/build.sh                    # Build → .app-Bundle → Signatur → optional install/run
 Sources/Notchy/
