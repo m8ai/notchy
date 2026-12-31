@@ -356,6 +356,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `00609b0` | Radio-Tab: Sendersuche, gemerkte Sender, Lautsprecherwahl, AirPlay; Tab-Leiste enger (2 pt) für 12 Tabs; `--radio-demo`, `--radio-selftest` |
 | `7ba2ec5`, `a603b39` | Version 1.1 (Radio), Release v1.1 mit DMG und Cask; Debug-Infos mit lokalen Pfaden werden beim Bauen entfernt (in v1.0 noch enthalten) |
 | `3179afc` | Radio: Lautsprecher als anklickbare Liste statt Dropdown, letzte Zeile öffnet die AirPlay-Auswahl |
+| `edb92a2` | Version 1.2 (Lautsprecherliste), Release v1.2 mit DMG und Cask |
 
 ## 10. Offene Fragen an den Nutzer
 
