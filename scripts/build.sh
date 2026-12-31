@@ -53,6 +53,8 @@ echo "▸ Bundle $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/Notchy" "$APP/Contents/MacOS/Notchy"
+# Debug-Infos entfernen: Sie enthalten Dateipfade dieses Macs (samt Benutzername)
+[[ "$CONFIG" == release ]] && xcrun strip -S "$APP/Contents/MacOS/Notchy" 2>/dev/null
 cp Support/Info.plist "$APP/Contents/Info.plist"
 cp Support/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
