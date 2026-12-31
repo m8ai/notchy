@@ -71,7 +71,7 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--open-settings` | Einstellungsfenster öffnen (Fenster-ID per `CGWindowListCopyWindowInfo`, dann `screencapture -l <id>`) |
 | `-tabOrder <ids>` | Tab-Reihenfolge nur für diesen Start, z. B. `later,timer,clipboard` |
 | `-disabledTabs <ids>` | Tabs nur für diesen Start ausschalten, z. B. `music,timer` |
-| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools` (= Quick Tools), `calendar`, `reminders`, `music`, `timer`, `later`, `cable`, `scroll`, `ambient` |
+| `-selectedTab <id>` | Tab vorwählen: `clipboard`, `screenshot`, `filetools` (= Quick Tools), `calendar`, `reminders`, `music`, `timer`, `later`, `cable`, `scroll`, `ambient`, `radio` |
 | `--open-editor <bild>` | Bild direkt im Screenshot-Editor öffnen |
 | `--editor-selftest <ein> <aus>` | alle Markierungen + 3 Exporte (schlicht, verschönert, JPEG), dann beenden |
 | `--stage <dateien …>` | Dateien im Quick-Tools-Tab ablegen |
@@ -93,6 +93,8 @@ Es gibt keine Unit-Tests (XCTest fehlt ohne Xcode-Projekt). Stattdessen gibt es
 | `--perf-selftest` | Laufzeit häufiger Abfragen (Kabel lesen, Scroll-`update()`, Berechtigung, Systemeinstellung, Umkehr je Ereignis, Bild aufbereiten, Cover verkleinern) plus Prüfung von Musik-Status und Sammel-Laden, ausgeben, beenden |
 | `--ambient-selftest` | alle 16 Hintergrundgeräusche wie der Player laden (mit Überblendung), Länge und Sprung am Schleifenübergang ausgeben, beenden. Mit `-ambientVolume 0` zusätzlich lautlos Abspielen/Stoppen prüfen |
 | `--ambient <id>` | Hintergrundgeräusch starten, z. B. `Rain`; **mit `-ambientVolume 0` lautlos** (sonst hörbar!) |
+| `--radio-demo` | Radio-Tab mit Beispielsendern, speichert nichts; mit `-radioQuery "fun radio"` gleich suchen, `--radio-play` ersten Sender **stumm** abspielen, `--radio-airplay` AirPlay-Auswahl öffnen (wählt nichts aus) und prüfen, ob der Notch offen bleibt |
+| `--radio-selftest` | mit `-ambientVolume 0` starten: Sendersuche, Wiedergabe (https und http), fester Lautsprecher, Trennen, Standardgerät-Wechsel, Wechselspiel mit den Geräuschen, toter Sender. Stumm, braucht Internet, ca. 15 s, speichert nichts |
 | `--cable-dump` | Anschlüsse aus der IORegistry lesen (VDOs, Netzteil-Stufen, Hinweise), ausgeben, beenden; mit `--cable-demo` die Beispiele |
 
 Bewährter Ablauf, um die Oberfläche zu prüfen:
@@ -140,9 +142,11 @@ Sources/Notchy/
   - `requestCollapse()` / `requestExpand(tabID:)`: Tabs können den Notch zu- oder aufklappen.
   - `isHoverSuppressed`: kein Aufklappen per Hover, z. B. während der Screenshot-Auswahl.
   - `isPinned`: Notch bleibt offen.
+  - `isHeldOpen`: vorübergehend offen halten, solange die AirPlay-Auswahl offen ist.
 - **Live-Anzeige** (`NotchViewModel.activity`): zugeklappt wird der Notch um 2 × 72 pt
   breiter und zeigt links ein Symbol, rechts einen kurzen Text. Quellen setzen sie mit
-  `setActivity(_:source:priority:)`, die höchste Priorität gewinnt: Timer 10, Kalender 5.
+  `setActivity(_:source:priority:)`, die höchste Priorität gewinnt: Timer 10, Kalender 5,
+  Geräusche und Radio 3.
 - Tabs bekommen das `NotchViewModel` als `@EnvironmentObject`.
 - **Tab-Reihenfolge:** `TabRegistry.ordered(_:)` sortiert nach `tabOrder` (kommagetrennte
   IDs aus den Einstellungen); neue Tabs kommen automatisch hinten dazu.
@@ -177,6 +181,7 @@ einen Eintrag in `TabRegistry.all`. Inhaltsfläche ca. 550 × 250 pt, dunkles De
 | Later-Einträge | `~/Library/Application Support/Notchy/Later/items.json` |
 | Screenshot-Originale (letzte 12) | `~/Library/Application Support/Notchy/Screenshots/` |
 | Editor-Exporte zum Ziehen/Teilen | `$TMPDIR/Notchy-Export/` |
+| Radio | UserDefaults `radioStations` (JSON), `radioCurrent` (JSON), `radioVolume`, `radioOutput`, `radioOutputName` |
 | Einstellungen | UserDefaults `com.m8ai.notchy`: `hoverDelay`, `selectedTab`, `tabOrder`, `disabledTabs`, `remindersSelectedList`, `fileToolsConvertFormat`, `fileToolsResizePreset`, `fileToolsCompressLevel`, `timerDuration`, `timerLabel`, `timerEnd`, `timerPausedRemaining`, `timerTotal`, `screenshotBeautify` (JSON), `screenshotLastSaveDirectory`, `scrollReverseEnabled`, `scrollTrackpadDirection`, `scrollMouseDirection`, `scrollReverseHorizontal`, `ambientSound`, `ambientVolume`, `ambientStopAfter` |
 
 ## 6. Funktionen und Teststand
@@ -198,6 +203,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | Kabel | USB-C/MagSafe-Anschlüsse: Verbindungsart, Kabel-E-Marker (Datenrate, Watt, aktiv/passiv, Länge aus der Latenz, Hersteller, XID), USB-Geräte mit Name und echter Geschwindigkeit (auch hinter Hubs), Netzteil-Stufen mit ausgehandelter, PD-Gegenüber, Hinweise (Kabel bremst Laden nur bei Vertrag an der Kabelgrenze, USB-3-Gerät läuft mit USB 2.0, Überstrom); Idee nach WhatCable und CablePeek (MIT), am 14.12.2026 mit beiden abgeglichen | IORegistry: Anschlüsse über `IOPort` (Fallback `AppleHPMInterfaceType…`/`AppleTCControllerType…`), `IOPortTransportComponentCCUSBPDSOP`/`SOPp` (`Metadata`→`VDOs`), `IOPortFeaturePowerSource` auch unter `IOPortFeaturePowerIn`, USB-Geräte über `AppleUSBHostPort` (`UsbIOPort` → Anschlussname) und `IOUSBHostDevice` (`UsbLinkSpeed`, `bcdUSB`, `bDeviceClass`), `AppleSmartBattery`; Abfrage 1,5 s nur bei offenem Tab | 🧪 Auslesen ohne Kabel (Anschlussnamen passen zu `UsbIOPort`), Ansicht + Hinweise mit Beispieldaten · ⚠️ echte Kabel/Netzteile/USB-Geräte |
 | Scrollen | Scrollrichtung für Trackpad (stufenlos, auch Magic Mouse) und Mausrad (Raster) getrennt, waagerecht wahlweise mit; Idee nach Scroll Reverser (Apache 2.0) | Aktiver `CGEventTap` (Session, hinten angehängt) auf eigenem Thread; dreht `DeltaAxis`, `PointDeltaAxis`, `FixedPtDeltaAxis`; läuft nur, wenn eingeschaltet, berechtigt, Tab an und etwas umzukehren ist; Systemeinstellung über `com.apple.swipescrolldirection` | 🧪 Umkehr-Logik, Tap Ende zu Ende (Lausch-Tap), Ansicht · ⚠️ echtes Trackpad/Mausrad, Magic Mouse |
 | Hintergrundgeräusche (Tab-Leiste: „Geräusche“) | 16 Klänge von macOS mit deutschen Systemnamen, Kachel-Auswahl, Abspielen/Anhalten, Überblenden beim Wechsel, Lautstärke, „Stoppen nach“ 15 Min–2 Std, Anzeige im zugeklappten Notch (Priorität 3, unter Kalender und Timer) | Dateien aus `/System/Library/PrivateFrameworks/HearingUtilities.framework/Resources/<Name>.m4a` (dieselben wie die Systemfunktion), AVAudioEngine + AVAudioPlayerNode, ganze Datei als PCM mit 0,1 s Überblendung am Schleifenende; Engine läuft nur beim Abspielen | 🧪 alle Dateien laden, Schleifenübergang, Ansicht, Live-Anzeige, CPU (0,4 % zu, 0,7 % mit offenem Tab) · ⚠️ Hören, Ausgabegerät wechseln, Timer |
+| Radio | Webradio: Suche und „Beliebt“ über radio-browser.info, eigene Stream-Adressen, gemerkte Sender als Kacheln, Titelanzeige, Lautstärke, Lautsprecher am Mac fest wählbar, AirPlay-Auswahl (Sonos, HomePod), Anzeige im zugeklappten Notch (Priorität 3) | Ein `AVPlayer` für alle Sender; `audioOutputDeviceUniqueID` + Core Audio für Geräte am Mac, `AVRoutePickerView` mit `player` für AirPlay; `NSAllowsArbitraryLoadsForMedia` für http-Sender | 🧪 `--radio-selftest` (stumm), Ansicht, AirPlay-Liste zeigt HomePod und alle Sonos-Räume · ⚠️ hörbarer Ton, Wiedergabe über AirPlay, Bluetooth-Kopfhörer, Mausbedienung |
 | Later | Links/Notizen/Ideen merken, `#tags` in der Eingabe, Art automatisch, Seitentitel laden, Suche, Tag- und Art-Filter, Bearbeiten, Löschen mit Rückgängig, Links/Text auf den Notch ziehen | JSON-Datei, NSDataDetector, LinkPresentation | 🧪 Eingabe-Auswertung, Titel laden, Ansicht · ⚠️ Mausbedienung, Bearbeiten, Ziehen |
 
 ## 7. Berechtigungen
@@ -213,9 +219,9 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 
 ## 8. Bekannte Einschränkungen und offene Punkte
 
-- **Tab-Leiste:** Sie liegt unter der Kamera und ist 548 pt breit. Darin haben etwa
-  13 Tabs Platz (je 34 pt plus die Kapsel des aktiven Tabs). Lange Namen brauchen einen
-  `shortTitle` (z. B. „Geräusche“), sonst läuft die Kapsel über den Rand. Stand: 11 Tabs.
+- **Tab-Leiste:** Sie liegt unter der Kamera und ist 548 pt breit. Mit
+  12 Tabs (je 34 pt, 2 pt Abstand) ist sie **voll**: Ist „Zwischenablage“ aktiv, sind 545 pt
+  belegt. Für einen 13. Tab braucht es kürzere Namen (`shortTitle`) oder schmalere Knöpfe.
 - **Quick Tools:** Ziehen von Text öffnet den Notch auch, wenn man nur zufällig
   markierten Text über den Notch zieht.
 - **Later:** Kein Export, keine Erinnerung an gemerkte Links.
@@ -291,6 +297,16 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   lädt. Keine Kopplung mit der Systemfunktion (Kontrollzentrum, Equalizer, „mit Medien
   abspielen“). Die Anzeige im zugeklappten Notch zeigt nur den Kurznamen. Eine dauerhaft
   wiederholte SwiftUI-Symbolanimation kostete bei offenem Tab 13 % CPU und wurde entfernt.
+- **Radio:**
+  - AirPlay: Wiedergabe auf Sonos/HomePod ist noch nicht ausprobiert, nur die Auswahl. macOS
+    verrät der App nicht, welcher AirPlay-Lautsprecher gewählt ist; die Wahl gilt bis zum
+    Beenden von Notchy. Öffnet man die AirPlay-Auswahl, springt ein fest gewähltes Gerät auf
+    „Wie der Mac“ zurück. Trennt man während AirPlay den Kopfhörer am Mac, hält das Radio
+    vermutlich unnötig an.
+  - Fun Radio läuft über den Icecast-Stream (`icecast.funradio.fr`), der keine Titel
+    mitschickt. Der HLS-Stream mit Titeln und Cover braucht einen Schlüssel in der Adresse.
+  - Kein Ogg/Opus/FLAC, keine `.pls`-Listen, keine Senderlogos (würden bei fremden Servern
+    laden). Kacheln lassen sich nicht umsortieren.
 - **Kein globales Tastenkürzel** (z. B. für Screenshot oder Notch öffnen).
 - **„Beim Login starten“** funktioniert nur zuverlässig aus `/Applications`
   (`scripts/build.sh --install`).
@@ -333,6 +349,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `b0526a6` | Leistung: Timer-Tab, Bilder in der Zwischenablage, Musik-Status, Kalender-Laden und Audio-Start optimiert; Tests `--timer-selftest`, `--clipboard-selftest` |
 | `ef0eaaf` | Zuklappen läuft ruhiger, der Inhalt schrumpft mit; Messwerkzeug `--anim-selftest` |
 | `add2328` | Homebrew: Cask `Casks/notchy.rb`, Anleitung in der README, Release v1.0 mit DMG |
+| _nächster_ | Radio-Tab: Sendersuche, gemerkte Sender, Lautsprecherwahl, AirPlay; Tab-Leiste enger (2 pt) für 12 Tabs; `--radio-demo`, `--radio-selftest` |
 
 ## 10. Offene Fragen an den Nutzer
 

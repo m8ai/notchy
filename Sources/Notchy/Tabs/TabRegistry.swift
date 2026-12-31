@@ -73,6 +73,9 @@ enum TabRegistry {
                  systemImage: "waveform") {
             AnyView(AmbientTabView())
         },
+        NotchTab(id: RadioPlayer.tabID, title: "Radio", systemImage: "radio") {
+            AnyView(RadioTabView())
+        },
     ]
 
     /// Tabs in der vom Nutzer gewählten Reihenfolge (`Settings.tabOrderKey`).

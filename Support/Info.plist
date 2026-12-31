@@ -26,6 +26,11 @@
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsForMedia</key>
+		<true/>
+	</dict>
 	<key>NSRemindersFullAccessUsageDescription</key>
 	<string>Notchy zeigt deine Erinnerungen im Notch an und lässt dich sie abhaken oder neue anlegen.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

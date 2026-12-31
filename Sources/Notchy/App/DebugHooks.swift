@@ -1,5 +1,6 @@
 import AppKit
 import AVFoundation
+import AVKit
 import Combine
 import SwiftUI
 
@@ -30,6 +31,10 @@ import SwiftUI
 ///   --perf-selftest                Laufzeit häufiger Abfragen messen (Kabel, Scroll, Bilder, Musik-Status …), ausgeben, beenden
 ///   --ambient-selftest             Alle Hintergrundgeräusche laden, Länge und Übergang der Schleife prüfen, beenden
 ///   --ambient <id>                 Hintergrundgeräusch starten (z. B. Rain; mit -ambientVolume 0 lautlos)
+///   --radio-demo                   Radio-Tab mit Beispielsendern, nichts wird gespeichert
+///   --radio-play                   Dazu den ersten Sender stumm abspielen
+///   --radio-airplay                Dazu nach 2 s die AirPlay-Auswahl öffnen (wählt nichts aus) und prüfen, ob der Notch offen bleibt
+///   --radio-selftest               Sendersuche, Wiedergabe, Lautsprecherwechsel und Fehler stumm prüfen (ca. 15 s), beenden
 ///   --cable-dump                   USB-C-/MagSafe-Anschlüsse auslesen, ausgeben, beenden (mit --cable-demo: Beispiele)
 @MainActor
 enum DebugHooks {
@@ -100,6 +105,34 @@ enum DebugHooks {
         if let i = args.firstIndex(of: "--ambient"), i + 1 < args.count,
            let sound = AmbientSound.available.first(where: { $0.id == args[i + 1] }) {
             AmbientPlayer.shared.play(sound)
+        }
+        if args.contains("--radio-play"), let station = RadioPlayer.shared.stations.first {
+            RadioPlayer.shared.player.isMuted = true
+            RadioPlayer.shared.play(station)
+        }
+        if args.contains("--radio-airplay") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                func button(in view: NSView, inPicker: Bool = false) -> NSButton? {
+                    if inPicker, let button = view as? NSButton { return button }
+                    let picker = inPicker || view is AVRoutePickerView
+                    return view.subviews.lazy.compactMap { button(in: $0, inPicker: picker) }.first
+                }
+                let found = NSApp.windows.lazy.compactMap { $0.contentView.flatMap { button(in: $0) } }.first
+                print("AirPlay-Knopf: \(found == nil ? "nicht gefunden" : "gedrückt")")
+                found?.performClick(nil)
+                // Bleibt der Notch offen, solange die Auswahl offen ist, auch ohne Anheften?
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    guard let notch = RadioPlayer.shared.notch else { return }
+                    notch.isPinned = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        print("Auswahl offen: \(notch.isHeldOpen) · Maus im Notch: \(notch.expandedHoverRect.contains(NSEvent.mouseLocation)) · Notch offen: \(notch.isExpanded)")
+                        fflush(stdout)
+                    }
+                }
+            }
+        }
+        if args.contains("--radio-selftest") {
+            Task { await radioSelfTest() }
         }
         if args.contains("--cable-dump") {
             cableDump()
@@ -398,6 +431,74 @@ enum DebugHooks {
             }
             print("Abspielen, Stoppen, erneut abspielen \(ok ? "✓" : "✗")")
         }
+        exit(0)
+    }
+
+    /// Prüft das Radio mit echten Sendern, aber stumm. Gespeichert wird dabei nichts.
+    private static func radioSelfTest() async {
+        let radio = RadioPlayer.shared, outputs = AudioOutputs.shared
+        radio.player.isMuted = true
+        func check(_ text: String, _ ok: Bool) { print("\(text) \(ok ? "✓" : "✗")") }
+        func wait(_ seconds: Double, until done: () -> Bool = { false }) async -> Double {
+            let start = Date()
+            while Date().timeIntervalSince(start) < seconds, !done() { try? await Task.sleep(for: .milliseconds(50)) }
+            return Date().timeIntervalSince(start)
+        }
+
+        check("Adressen: eigene erkannt, Text nicht", RadioStation(address: "http://a.example.com:8000/live") != nil
+              && RadioStation(address: "Fun Radio") == nil && RadioStation(address: "ftp://a.b/c") == nil)
+        let sample = #"[{"name":" A ","url_resolved":"http://x.y/1","codec":"MP3","bitrate":128,"hls":0,"countrycode":"DE"},{"name":"A","url_resolved":"https://x.y/1","codec":"MP3"},{"name":"B","url_resolved":"https://x.y/2","codec":"OGG","hls":0}]"#
+        let parsed = RadioDirectory.stations(from: Data(sample.utf8))
+        check("Verzeichnis: Doppelte zusammengefasst (https), Ogg weg", parsed.map(\.id) == ["https://x.y/1"])
+
+        async let found = try? RadioDirectory.search(name: "fun radio")
+        async let popular = try? RadioDirectory.popular(country: "DE")
+        async let diggi = try? RadioDirectory.search(name: "1live diggi")
+        let (hits, top, insecure) = await (found ?? [], popular ?? [], diggi ?? [])
+        check("Suche „fun radio“: \(hits.count) Treffer", hits.contains { $0.name.lowercased().contains("fun radio") })
+        check("Beliebt in Deutschland: \(top.count)", top.count > 20)
+
+        // Hintergrundgeräusch läuft (lautlos) und muss dem Radio weichen
+        let ambient = AmbientPlayer.shared
+        if ambient.volume == 0, let sound = AmbientSound.available.first { ambient.play(sound) }
+        let ambientRan = ambient.isPlaying
+        radio.play(RadioStation.defaults[0])
+        check("Geräusch stoppt beim Radiostart (lief: \(ambientRan))", ambientRan && !ambient.isPlaying)
+        var time = await wait(12) { radio.state == .playing }
+        check(String(format: "Fun Radio läuft nach %.1f s", time), radio.state == .playing)
+
+        print("Lautsprecher: \(outputs.devices.map(\.name)) · Standard: \(outputs.defaultName ?? "–")")
+        if let device = outputs.devices.first {
+            radio.selectOutput(device.id)
+            let before = radio.player.currentTime().seconds
+            _ = await wait(2)
+            check("Fest auf „\(device.name)“, läuft weiter", radio.state == .playing
+                  && radio.player.audioOutputDeviceUniqueID == device.id && radio.player.currentTime().seconds > before + 1)
+            radio.outputsChanged(present: [], defaultID: nil)
+            check("Lautsprecher getrennt: angehalten, „\(radio.errorMessage ?? "–")“", !radio.isOn && radio.errorMessage != nil)
+            radio.selectOutput("")
+        }
+
+        if let station = insecure.first(where: { $0.url.scheme == "http" }) {
+            radio.play(station)
+            time = await wait(12) { radio.state == .playing }
+            check(String(format: "Unverschlüsselt („%@“) läuft nach %.1f s", station.name, time), radio.state == .playing)
+            radio.outputsChanged(present: outputs.allIDs.union(["neu"]), defaultID: "neu")
+            check("Nur Standardgerät gewechselt: läuft weiter", radio.isOn)
+            _ = await wait(5) { radio.nowPlaying != nil }
+            print("Titel: \(radio.nowPlaying ?? "–")")
+        } else {
+            print("Kein unverschlüsselter Sender gefunden, nicht geprüft")
+        }
+        if ambient.volume == 0, let sound = AmbientSound.available.first {
+            ambient.play(sound)
+            check("Radio stoppt beim Geräuschstart", !radio.isOn && radio.player.currentItem == nil)
+            ambient.stop()
+        }
+
+        radio.play(RadioStation(name: "Kaputt", url: URL(string: "https://icecast.funradio.fr/gibt-es-nicht")!))
+        time = await wait(20) { !radio.isOn }
+        check(String(format: "Toter Sender gibt nach %.1f s auf: „%@“", time, radio.errorMessage ?? "–"), radio.errorMessage != nil)
         exit(0)
     }
 

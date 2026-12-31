@@ -141,7 +141,8 @@ struct ExpandedNotchView: View {
             .frame(height: g.headerHeight)
 
             // Unter der Kamera: Tab-Leiste
-            HStack(spacing: 4) {
+            // 2 pt Abstand: Mehr passt bei 12 Tabs nicht, wenn „Zwischenablage“ aktiv ist (545 von 548 pt)
+            HStack(spacing: 2) {
                 ForEach(tabs) { tab in
                     TabBarButton(tab: tab, isActive: tab.id == selectedTab.id, namespace: tabNamespace) {
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {

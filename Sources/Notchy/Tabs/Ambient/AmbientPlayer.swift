@@ -159,6 +159,7 @@ final class AmbientPlayer: ObservableObject {
             return
         }
         errorMessage = nil
+        RadioPlayer.shared.stop() // beides zusammen will man nicht hören
         player.stop()
         engine.disconnectNodeOutput(player)
         engine.connect(player, to: engine.mainMixerNode, format: buffer.format)

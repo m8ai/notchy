@@ -16,6 +16,8 @@ final class NotchViewModel: ObservableObject {
     @Published var isExpanded = false
     /// Angeheftet: klappt nicht automatisch zu, wenn die Maus den Bereich verlässt.
     @Published var isPinned = false
+    /// Vorübergehend offen halten, z. B. solange die AirPlay-Auswahl über den Notch hinausragt
+    var isHeldOpen = false
     @Published var geometry: NotchGeometry
     /// Während z. B. einer Screenshot-Auswahl soll Hover den Notch nicht öffnen.
     @Published var isHoverSuppressed = false

@@ -27,6 +27,7 @@ aufklappt und Alltags-Tools in Tabs enthält. Privates Projekt, kein App Store.
 | Kabel (was steckt in welchem USB-C-Anschluss, was kann das Kabel, wie wird geladen) | 🆕 |
 | Scrollen (Scrollrichtung für Trackpad und Mausrad getrennt) | 🆕 |
 | Hintergrundgeräusche (die 16 Klänge von macOS, mit Lautstärke und Timer) | 🆕 |
+| Radio (Webradio mit Sendersuche, eigener Lautsprecher, AirPlay) | 🆕 |
 
 ## Installieren mit Homebrew
 
@@ -350,6 +351,24 @@ Tab-Leiste heißt der Tab kurz „Geräusche“.
 - Notchy spielt die Klangdateien von macOS selbst ab (nahtlose Schleife). Die
   Systemfunktion und das Kontrollzentrum bleiben davon unberührt.
 
+### Radio
+
+Webradio hören, auf Wunsch auf einem anderen Lautsprecher als der übrige Ton des Macs.
+
+- **Sender:** Oben suchen und mit dem Stern merken; gemerkte Sender stehen als Kacheln
+  bereit. „Beliebt“ zeigt die meistgehörten Sender deines Landes. Statt eines Namens
+  kannst du auch eine Stream-Adresse (`https://…`) einfügen.
+- **Abspielen:** Klick auf eine Kachel oder einen Treffer, nochmal klicken hält an. Läuft
+  weiter, wenn der Notch zuklappt; dort steht dann der Sendername. Titel und Interpret
+  erscheinen, wenn der Sender sie mitschickt.
+- **Lautsprecher:** Die Liste zeigt die Geräte am Mac (eingebaut, Kopfhörer, USB, HDMI).
+  Der AirPlay-Knopf daneben öffnet die Auswahl von macOS für Sonos, HomePod, Apple TV usw.
+- Wird der benutzte Lautsprecher am Mac getrennt oder geht der Mac schlafen, hält das Radio an.
+  Radio und Hintergrundgeräusche laufen nicht gleichzeitig.
+- **Datenschutz:** Die Suche läuft über das freie Verzeichnis
+  [radio-browser.info](https://www.radio-browser.info). Dorthin gehen nur der Suchbegriff
+  bzw. das Land. Gemerkte Sender bleiben auf dem Mac.
+
 ### Versteckte Testoptionen
 
 ```bash
@@ -374,13 +393,15 @@ build/Notchy.app/Contents/MacOS/Notchy --timer-selftest                  # Sekun
 build/Notchy.app/Contents/MacOS/Notchy --clipboard-selftest              # Verlauf mit eigener Zwischenablage prüfen
 build/Notchy.app/Contents/MacOS/Notchy --ambient-selftest                 # alle Hintergrundgeräusche laden, Schleifenübergang prüfen
 open build/Notchy.app --args --pin-open -selectedTab ambient --ambient Rain -ambientVolume 0   # Wiedergabe lautlos starten
+build/Notchy.app/Contents/MacOS/Notchy --radio-selftest -ambientVolume 0   # Radio stumm prüfen (Suche, Wiedergabe, Lautsprecher, Fehler)
+open build/Notchy.app --args --pin-open -selectedTab radio --radio-demo   # Radio mit Beispielsendern (speichert nichts)
 ```
 
 ## Berechtigungen
 
 | Funktion | Berechtigung | Wo |
 | --- | --- | --- |
-| Notch, Zwischenablage, Quick Tools, Later, Kabel, Hintergrundgeräusche | keine | – |
+| Notch, Zwischenablage, Quick Tools, Later, Kabel, Hintergrundgeräusche, Radio | keine | – |
 | Kalender | Kalender (Vollzugriff) | Im Tab auf „Zugriff erlauben“ klicken. Sonst: Datenschutz & Sicherheit → Kalender → Notchy → „Vollzugriff“ |
 | Timer | Mitteilungen (optional) | Wird beim ersten Start eines Timers abgefragt. Ohne Erlaubnis gibt es trotzdem Ton und den aufgeklappten Notch. |
 | Screenshot | Bildschirm- & Systemaudioaufnahme | Beim ersten Screenshot fragt macOS nach. Sonst: Banner im Tab → „Erlauben“, bzw. Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme → Notchy einschalten. **Danach Notchy neu starten** (Button „Neu starten“ im Tab). |
@@ -451,6 +472,7 @@ Sources/Notchy/
     Cable/                    # USB-C-Anschlüsse, Kabel, Netzteil (IORegistry)
     Scroll/                   # Scrollrichtung je Gerät (Event-Tap)
     Ambient/                  # Hintergrundgeräusche (AVAudioEngine)
+    Radio/                    # Webradio (AVPlayer), Sendersuche, Lautsprecher (Core Audio, AirPlay)
 ```
 
 ### Neuen Tab hinzufügen

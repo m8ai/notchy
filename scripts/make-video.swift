@@ -31,7 +31,7 @@ let region = CGRect(x: cx - 512, y: 0, width: 1024, height: 576)
 func at(_ dx: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: cx + dx, y: y) }
 let NOTCH = at(0, 14)
 /// Tab-Symbole links vom aktiven Tab (deren Position hängt nicht vom aktiven Tab ab)
-func TAB(_ i: Int) -> CGPoint { at([-257, -219.5, -181, -143, -105, -68, -29, 8.5][i], 58.5) }
+func TAB(_ i: Int) -> CGPoint { at([-257, -221.5, -185, -149, -113, -78, -41, -5.5][i], 58.5) }
 let LATER_ROW2 = at(50, 219)
 let LATER_TAG = at(-18.5, 131)           // Tag-Chip „#notchy“ der Later-Beispieldaten
 let TIMER_25 = at(-64, 225)
@@ -40,7 +40,7 @@ let CAL_JOIN_ROW = at(145, 243)          // Termin mit Beitreten-Knopf in der Li
 let FILE_ICON = at(407, 420)
 let DROP = at(0, 230)
 let REST = at(300, 545)                  // Ruheposition der Maus, abseits der Untertitel
-let TIMER_TAB_AFTER_QT = at(56, 58.5)    // Timer-Symbol, wenn Quick Tools aktiv ist
+let TIMER_TAB_AFTER_QT = at(44, 58.5)    // Timer-Symbol, wenn Quick Tools aktiv ist
 let TIMER_CANCEL = at(134, 223)
 
 /// Tag in der Monatsübersicht: ein Tag mit Beispieltermin im aktuellen Monat

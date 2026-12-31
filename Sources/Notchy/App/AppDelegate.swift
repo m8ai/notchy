@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CalendarStore.shared.notch = notch?.model // kündigt Termine im zugeklappten Notch an
         CalendarStore.shared.start()
         AmbientPlayer.shared.notch = notch?.model // laufendes Hintergrundgeräusch im zugeklappten Notch
+        RadioPlayer.shared.notch = notch?.model // laufender Sender im zugeklappten Notch
         ScrollReverser.shared.start() // Scrollrichtung umkehren, falls eingeschaltet
         statusItem = StatusItemController()
 

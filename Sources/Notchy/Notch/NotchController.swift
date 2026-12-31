@@ -80,6 +80,7 @@ final class NotchController {
         closeTask = nil
         guard model.isExpanded else { return }
         model.isExpanded = false
+        model.isHeldOpen = false
         panel.ignoresMouseEvents = true
         stopPolling()
         if panel.isKeyWindow {
@@ -186,7 +187,7 @@ final class NotchController {
     private func handleMouse() {
         let location = NSEvent.mouseLocation
         if model.isExpanded {
-            if model.isPinned || model.expandedHoverRect.contains(location) {
+            if model.isPinned || model.isHeldOpen || model.expandedHoverRect.contains(location) {
                 closeTask?.cancel()
                 closeTask = nil
             } else if closeTask == nil {
