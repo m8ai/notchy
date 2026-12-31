@@ -298,6 +298,10 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
   abspielen“). Die Anzeige im zugeklappten Notch zeigt nur den Kurznamen. Eine dauerhaft
   wiederholte SwiftUI-Symbolanimation kostete bei offenem Tab 13 % CPU und wurde entfernt.
 - **Radio:**
+  - AirPlay-Lautsprecher lassen sich nicht einzeln in der Lautsprecherliste zeigen: macOS nennt
+    sie nur in seinem eigenen Auswahlfenster (geprüft 1.1.2027; `AVOutputDeviceDiscoverySession`
+    meldet Apps ohne Apple-Berechtigung nur, dass es welche gibt). Sonos ginge direkt über die
+    lokale Sonos-Schnittstelle (dann mit Berechtigung „Lokales Netzwerk“), der HomePod nicht.
   - AirPlay: Wiedergabe auf Sonos/HomePod ist noch nicht ausprobiert, nur die Auswahl. macOS
     verrät der App nicht, welcher AirPlay-Lautsprecher gewählt ist; die Wahl gilt bis zum
     Beenden von Notchy. Öffnet man die AirPlay-Auswahl, springt ein fest gewähltes Gerät auf
@@ -351,6 +355,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `add2328` | Homebrew: Cask `Casks/notchy.rb`, Anleitung in der README, Release v1.0 mit DMG |
 | `00609b0` | Radio-Tab: Sendersuche, gemerkte Sender, Lautsprecherwahl, AirPlay; Tab-Leiste enger (2 pt) für 12 Tabs; `--radio-demo`, `--radio-selftest` |
 | `7ba2ec5`, `a603b39` | Version 1.1 (Radio), Release v1.1 mit DMG und Cask; Debug-Infos mit lokalen Pfaden werden beim Bauen entfernt (in v1.0 noch enthalten) |
+| _nächster_ | Radio: Lautsprecher als anklickbare Liste statt Dropdown, letzte Zeile öffnet die AirPlay-Auswahl |
 
 ## 10. Offene Fragen an den Nutzer
 

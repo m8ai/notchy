@@ -6,6 +6,8 @@ struct AudioOutput: Identifiable, Equatable {
     /// Dauerhafte Kennung von Core Audio; passt zu `AVPlayer.audioOutputDeviceUniqueID`
     let id: String
     let name: String
+    /// SF-Symbol passend zur Anschlussart
+    var systemImage = "hifispeaker"
 }
 
 /// Liste der Ausgabegeräte und das aktuelle Standardgerät, über Core Audio aktuell gehalten.
@@ -57,7 +59,13 @@ final class AudioOutputs: ObservableObject {
             guard !uid.hasPrefix("CADefaultDeviceAggregate"),
                   Self.number(id, kAudioDevicePropertyTransportType) != kAudioDeviceTransportTypeVirtual,
                   Self.number(id, kAudioDevicePropertyIsHidden) != 1 else { continue }
-            list.append(AudioOutput(id: uid, name: Self.string(id, kAudioObjectPropertyName) ?? uid))
+            list.append(AudioOutput(id: uid, name: Self.string(id, kAudioObjectPropertyName) ?? uid,
+                                    systemImage: Self.symbol(uid, Self.number(id, kAudioDevicePropertyTransportType))))
+        }
+        if CommandLine.arguments.contains("--radio-demo") { // nur für die Ansicht, nicht abspielbar
+            list += [AudioOutput(id: "demo1", name: "AirPods Pro", systemImage: "headphones"),
+                     AudioOutput(id: "demo2", name: "LG HDR 4K mit langem Namen", systemImage: "display"),
+                     AudioOutput(id: "demo3", name: "USB-Lautsprecher")]
         }
         allIDs = all
         if devices != list { devices = list }
@@ -67,6 +75,16 @@ final class AudioOutputs: ObservableObject {
         if defaultID != uid {
             defaultID = uid
             defaultName = current == 0 ? nil : Self.string(current, kAudioObjectPropertyName)
+        }
+    }
+
+    private static func symbol(_ uid: String, _ transport: UInt32?) -> String {
+        switch transport {
+        case kAudioDeviceTransportTypeBuiltIn: return uid.contains("Headphone") ? "headphones" : "laptopcomputer"
+        case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return "headphones"
+        case kAudioDeviceTransportTypeHDMI, kAudioDeviceTransportTypeDisplayPort: return "display"
+        case kAudioDeviceTransportTypeAirPlay: return "airplayaudio"
+        default: return "hifispeaker"
         }
     }
 

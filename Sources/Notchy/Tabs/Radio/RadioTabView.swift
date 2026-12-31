@@ -76,36 +76,60 @@ struct RadioTabView: View {
                     .foregroundStyle(.white.opacity(0.5))
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("LAUTSPRECHER")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.45))
-                HStack(spacing: 4) {
-                    Picker("", selection: Binding(get: { radio.outputID }, set: { radio.selectOutput($0) })) {
-                        Text("Wie der Mac").tag("")
-                        ForEach(outputs.devices) { Text($0.name).tag($0.id) }
-                        if !radio.outputID.isEmpty, !outputs.devices.contains(where: { $0.id == radio.outputID }) {
-                            Text("\(radio.outputName) (getrennt)").tag(radio.outputID)
-                        }
-                    }
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .help(outputs.defaultName.map { "Ausgabe des Macs: \($0)" } ?? "Lautsprecher am Mac")
-                    AirPlayButton()
-                        .frame(width: 24, height: 22)
-                        .help("AirPlay: Sonos, HomePod und andere")
-                }
-            }
-
             if let error = radio.errorMessage {
                 Text(error)
                     .font(.system(size: 10))
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
+
+            speakers
         }
         .padding(.top, 4)
+    }
+
+    // MARK: Lautsprecher
+
+    /// Geräte am Mac direkt anklickbar, darunter immer sichtbar der Weg zu AirPlay.
+    /// AirPlay-Lautsprecher einzeln aufzulisten geht nicht: macOS nennt sie nur in seinem eigenen Fenster.
+    private var speakers: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("LAUTSPRECHER")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.45))
+            ViewThatFits(in: .vertical) {
+                speakerRows
+                ScrollView { speakerRows }
+                    .scrollIndicators(.never)
+            }
+            AirPlayRow()
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var speakerRows: some View {
+        VStack(spacing: 2) {
+            speakerRow("", name: "Wie der Mac", symbol: "speaker.wave.2",
+                       help: outputs.defaultName.map { "Folgt der Ausgabe des Macs: \($0)" } ?? "Folgt der Ausgabe des Macs")
+            ForEach(outputs.devices) { device in
+                speakerRow(device.id, name: device.name, symbol: device.systemImage, help: device.name)
+            }
+            if !radio.outputID.isEmpty, !outputs.devices.contains(where: { $0.id == radio.outputID }) {
+                speakerRow(radio.outputID, name: radio.outputName, symbol: "speaker.slash",
+                           help: "\(radio.outputName) ist nicht verbunden")
+            }
+        }
+    }
+
+    private func speakerRow(_ id: String, name: String, symbol: String, help: String) -> some View {
+        let isSelected = radio.outputID == id
+        return Button { radio.selectOutput(id) } label: {
+            SpeakerLabel(name: name, isSelected: isSelected) {
+                Image(systemName: symbol).font(.system(size: 10))
+            }
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 
     private var statusText: String {
@@ -375,15 +399,62 @@ private struct StationTile: View {
     }
 }
 
+/// Zeile in der Lautsprecherliste: Symbol, Name, Haken
+private struct SpeakerLabel<Icon: View>: View {
+    let name: String
+    let isSelected: Bool
+    @ViewBuilder let icon: Icon
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            icon.frame(width: 16)
+            Text(name)
+                .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+            Spacer(minLength: 0)
+            if isSelected {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Color.pink)
+            }
+        }
+        .foregroundStyle(.white.opacity(isSelected ? 1 : 0.7))
+        .padding(.horizontal, 6)
+        .frame(height: 21)
+        .background(Color.white.opacity(isSelected ? 0.12 : (hovering ? 0.08 : 0)), in: RoundedRectangle(cornerRadius: 5))
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+    }
+}
+
+/// Öffnet die AirPlay-Auswahl von macOS; die ganze Zeile ist anklickbar. Das Symbol wird rosa, solange AirPlay läuft.
+private struct AirPlayRow: View {
+    @State private var picker = AVRoutePickerView()
+
+    var body: some View {
+        Button {
+            picker.subviews.lazy.compactMap { $0 as? NSButton }.first?.performClick(nil)
+        } label: {
+            SpeakerLabel(name: "HomePod, Sonos …", isSelected: false) {
+                AirPlayButton(view: picker).frame(width: 16, height: 16)
+            }
+        }
+        .buttonStyle(.plain)
+        .help("AirPlay-Lautsprecher auswählen")
+    }
+}
+
 /// AirPlay-Auswahl von macOS (Sonos, HomePod, Apple TV …), nur für das Radio.
 /// Welcher Lautsprecher gewählt ist, verrät macOS der App nicht; das Fenster selbst zeigt es an.
 private struct AirPlayButton: NSViewRepresentable {
+    let view: AVRoutePickerView
     @EnvironmentObject private var notch: NotchViewModel
 
     func makeCoordinator() -> Coordinator { Coordinator(notch: notch) }
 
     func makeNSView(context: Context) -> AVRoutePickerView {
-        let view = AVRoutePickerView()
         view.isRoutePickerButtonBordered = false
         view.setRoutePickerButtonColor(.white.withAlphaComponent(0.7), for: .normal)
         view.setRoutePickerButtonColor(.systemPink, for: .active)
