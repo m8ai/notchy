@@ -362,7 +362,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `edb92a2` | Version 1.2 (Lautsprecherliste), Release v1.2 mit DMG und Cask |
 | `10dc84e` | Tab „Hintergrundgeräusche“ (kurz „Geräusche“) heißt überall „Ambient“ |
 | `d25b134` | Version 1.3 (Tab „Ambient“), Release v1.3 mit DMG und Cask |
-| _nächster_ | Radio: Eintrag „Wie der Mac“ entfernt, Haken zeigt auch AirPlay an, Klick auf den Mac-Lautsprecher beendet AirPlay |
+| `ad5ead1` | Radio: Eintrag „Wie der Mac“ entfernt, Haken zeigt auch AirPlay an, Klick auf den Mac-Lautsprecher beendet AirPlay |
 
 ## 10. Offene Fragen an den Nutzer
 
