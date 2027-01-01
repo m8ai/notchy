@@ -102,15 +102,19 @@ struct RadioTabView: View {
                 ScrollView { speakerRows }
                     .scrollIndicators(.never)
             }
-            AirPlayRow()
+            AirPlayRow(player: radio.player, isSelected: radio.isAirPlay)
         }
         .frame(maxHeight: .infinity, alignment: .top)
+        .task { // nur solange der Tab offen ist
+            while !Task.isCancelled {
+                radio.checkRoute()
+                try? await Task.sleep(for: .seconds(1.5))
+            }
+        }
     }
 
     private var speakerRows: some View {
         VStack(spacing: 2) {
-            speakerRow("", name: "Wie der Mac", symbol: "speaker.wave.2",
-                       help: outputs.defaultName.map { "Folgt der Ausgabe des Macs: \($0)" } ?? "Folgt der Ausgabe des Macs")
             ForEach(outputs.devices) { device in
                 speakerRow(device.id, name: device.name, symbol: device.systemImage, help: device.name)
             }
@@ -122,8 +126,8 @@ struct RadioTabView: View {
     }
 
     private func speakerRow(_ id: String, name: String, symbol: String, help: String) -> some View {
-        let isSelected = radio.outputID == id
-        return Button { radio.selectOutput(id) } label: {
+        let isSelected = radio.selectedDevice(defaultID: outputs.defaultID) == id
+        return Button { radio.chooseDevice(id) } label: {
             SpeakerLabel(name: name, isSelected: isSelected) {
                 Image(systemName: symbol).font(.system(size: 10))
             }
@@ -431,14 +435,16 @@ private struct SpeakerLabel<Icon: View>: View {
 
 /// Öffnet die AirPlay-Auswahl von macOS; die ganze Zeile ist anklickbar. Das Symbol wird rosa, solange AirPlay läuft.
 private struct AirPlayRow: View {
+    let player: AVPlayer
+    let isSelected: Bool
     @State private var picker = AVRoutePickerView()
 
     var body: some View {
         Button {
             picker.subviews.lazy.compactMap { $0 as? NSButton }.first?.performClick(nil)
         } label: {
-            SpeakerLabel(name: "HomePod, Sonos …", isSelected: false) {
-                AirPlayButton(view: picker).frame(width: 16, height: 16)
+            SpeakerLabel(name: "HomePod, Sonos …", isSelected: isSelected) {
+                AirPlayButton(view: picker, player: player).frame(width: 16, height: 16)
             }
         }
         .buttonStyle(.plain)
@@ -450,6 +456,7 @@ private struct AirPlayRow: View {
 /// Welcher Lautsprecher gewählt ist, verrät macOS der App nicht; das Fenster selbst zeigt es an.
 private struct AirPlayButton: NSViewRepresentable {
     let view: AVRoutePickerView
+    let player: AVPlayer
     @EnvironmentObject private var notch: NotchViewModel
 
     func makeCoordinator() -> Coordinator { Coordinator(notch: notch) }
@@ -458,12 +465,14 @@ private struct AirPlayButton: NSViewRepresentable {
         view.isRoutePickerButtonBordered = false
         view.setRoutePickerButtonColor(.white.withAlphaComponent(0.7), for: .normal)
         view.setRoutePickerButtonColor(.systemPink, for: .active)
-        view.player = RadioPlayer.shared.player
+        view.player = player
         view.delegate = context.coordinator
         return view
     }
 
-    func updateNSView(_ view: AVRoutePickerView, context: Context) {}
+    func updateNSView(_ view: AVRoutePickerView, context: Context) {
+        if view.player !== player { view.player = player }
+    }
 
     static func dismantleNSView(_ view: AVRoutePickerView, coordinator: Coordinator) {
         MainActor.assumeIsolated { coordinator.notch.isHeldOpen = false }
@@ -478,8 +487,7 @@ private struct AirPlayButton: NSViewRepresentable {
             MainActor.assumeIsolated {
                 // Das Fenster ragt über den Notch hinaus; der soll dabei nicht zuklappen
                 notch.isHeldOpen = true
-                // Ein fest gewähltes Gerät am Mac würde AirPlay in die Quere kommen
-                if !RadioPlayer.shared.outputID.isEmpty { RadioPlayer.shared.selectOutput("") }
+                RadioPlayer.shared.willChooseAirPlay()
             }
         }
 

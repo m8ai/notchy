@@ -474,6 +474,17 @@ enum DebugHooks {
             _ = await wait(2)
             check("Fest auf „\(device.name)“, läuft weiter", radio.state == .playing
                   && radio.player.audioOutputDeviceUniqueID == device.id && radio.player.currentTime().seconds > before + 1)
+            radio.checkRoute()
+            check("Ton am Mac erkannt, kein AirPlay", AudioOutputs.isPlayingLocally() == true && !radio.isAirPlay)
+            radio.chooseDevice(outputs.defaultID ?? device.id)
+            check("Standardausgabe angeklickt: folgt dem Mac, hervorgehoben", radio.outputID.isEmpty && radio.state == .playing
+                  && radio.selectedDevice(defaultID: outputs.defaultID) == outputs.defaultID)
+            let old = radio.player
+            radio.willChooseAirPlay() // wie nach dem Öffnen der AirPlay-Auswahl
+            radio.chooseDevice(outputs.defaultID ?? device.id)
+            time = await wait(12) { radio.state == .playing }
+            check(String(format: "Von AirPlay zurück zum Mac: neuer Player läuft nach %.1f s", time),
+                  radio.player !== old && radio.state == .playing && radio.player.isMuted)
             radio.outputsChanged(present: [], defaultID: nil)
             check("Lautsprecher getrennt: angehalten, „\(radio.errorMessage ?? "–")“", !radio.isOn && radio.errorMessage != nil)
             radio.selectOutput("")

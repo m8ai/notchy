@@ -302,11 +302,14 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
     sie nur in seinem eigenen Auswahlfenster (geprüft 1.1.2027; `AVOutputDeviceDiscoverySession`
     meldet Apps ohne Apple-Berechtigung nur, dass es welche gibt). Sonos ginge direkt über die
     lokale Sonos-Schnittstelle (dann mit Berechtigung „Lokales Netzwerk“), der HomePod nicht.
-  - AirPlay: macOS
-    verrät der App nicht, welcher AirPlay-Lautsprecher gewählt ist; die Wahl gilt bis zum
-    Beenden von Notchy. Öffnet man die AirPlay-Auswahl, springt ein fest gewähltes Gerät auf
-    „Wie der Mac“ zurück. Trennt man während AirPlay den Kopfhörer am Mac, hält das Radio
-    vermutlich unnötig an.
+  - AirPlay: macOS verrät der App nicht, ob und welcher AirPlay-Lautsprecher gewählt ist; die
+    Wahl gilt bis zum Beenden von Notchy. Notchy leitet es ab (`checkRoute`): Radio läuft, aber
+    der eigene Prozess gibt keinen Ton auf einem Gerät am Mac aus (Core Audio,
+    `kAudioProcessProperty…`). Dann steht der Haken bei „HomePod, Sonos …“. **Mit echtem AirPlay
+    noch zu bestätigen**, ebenso der Rückweg: Ein Klick auf ein Gerät am Mac legt nach einer
+    AirPlay-Auswahl einen neuen `AVPlayer` an, weil die Wahl am Player hängt.
+  - Die Standardausgabe des Macs wird nicht fest gewählt (`radioOutput` leer): Das Radio folgt ihr,
+    z. B. auf AirPods. Andere Geräte bleiben fest gewählt, auch nach einem Neustart.
   - Fun Radio läuft über den Icecast-Stream (`icecast.funradio.fr`), der keine Titel
     mitschickt. Der HLS-Stream mit Titeln und Cover braucht einen Schlüssel in der Adresse.
   - Kein Ogg/Opus/FLAC, keine `.pls`-Listen, keine Senderlogos (würden bei fremden Servern
@@ -359,6 +362,7 @@ Nutzer noch nicht bestätigt · ⚠️ ungetestet
 | `edb92a2` | Version 1.2 (Lautsprecherliste), Release v1.2 mit DMG und Cask |
 | `10dc84e` | Tab „Hintergrundgeräusche“ (kurz „Geräusche“) heißt überall „Ambient“ |
 | `d25b134` | Version 1.3 (Tab „Ambient“), Release v1.3 mit DMG und Cask |
+| _nächster_ | Radio: Eintrag „Wie der Mac“ entfernt, Haken zeigt auch AirPlay an, Klick auf den Mac-Lautsprecher beendet AirPlay |
 
 ## 10. Offene Fragen an den Nutzer
 

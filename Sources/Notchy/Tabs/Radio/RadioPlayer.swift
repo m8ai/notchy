@@ -30,7 +30,9 @@ final class RadioPlayer: ObservableObject {
             player.volume = Float(volume)
         }
     }
-    /// Kennung des gewählten Lautsprechers; leer = wie der Mac bzw. AirPlay
+    /// Ton kommt gerade aus einem AirPlay-Lautsprecher (abgeleitet, siehe `checkRoute`)
+    @Published private(set) var isAirPlay = false
+    /// Kennung des gewählten Lautsprechers; leer = Standardausgabe des Macs bzw. AirPlay
     @Published private(set) var outputID: String
     /// Name dazu, damit ein getrenntes Gerät in der Auswahl erkennbar bleibt
     private(set) var outputName: String
@@ -39,7 +41,8 @@ final class RadioPlayer: ObservableObject {
         didSet { updateActivity() }
     }
 
-    /// Ein Player für alle Sender, damit die AirPlay-Auswahl beim Senderwechsel erhalten bleibt
+    /// Ein Player für alle Sender, damit die AirPlay-Auswahl beim Senderwechsel erhalten bleibt.
+    /// Zurück zum Mac geht es mit einem neuen Player, siehe `selectOutput`.
     private(set) lazy var player: AVPlayer = makePlayer()
     /// Mit `--radio-demo` bzw. `--radio-selftest` wird nichts gespeichert
     private let isDemo = CommandLine.arguments.contains("--radio-demo") || CommandLine.arguments.contains("--radio-selftest")
@@ -50,6 +53,8 @@ final class RadioPlayer: ObservableObject {
     private var attempts = 0
     /// Gerät, auf dem der Ton gerade herauskommt. Verschwindet es, hält das Radio an.
     private var activeOutputID: String?
+    /// Seit dem Anlegen des Players war die AirPlay-Auswahl offen; er kann also an AirPlay hängen
+    private var mayUseAirPlay = false
     private var outputTask: Task<Void, Never>?
 
     private static let maxAttempts = 3
@@ -86,6 +91,23 @@ final class RadioPlayer: ObservableObject {
             MainActor.assumeIsolated { self?.stop() }
         }.store(in: &cancellables)
         return player
+    }
+
+    /// Die AirPlay-Wahl gehört zum Player und lässt sich nicht von außen aufheben. Ein neuer spielt wieder am Mac.
+    private func replacePlayer() {
+        let wasOn = isOn, muted = player.isMuted
+        itemCancellables.removeAll()
+        cancellables.removeAll()
+        player.pause()
+        player.replaceCurrentItem(with: nil)
+        player = makePlayer()
+        player.isMuted = muted
+        mayUseAirPlay = false
+        isAirPlay = false
+        if wasOn {
+            attempts = 0
+            connect()
+        }
     }
 
     // MARK: Sender verwalten
@@ -150,7 +172,33 @@ final class RadioPlayer: ObservableObject {
         updateActivity()
     }
 
-    /// Ton auf ein bestimmtes Gerät legen; leer = wie der Mac bzw. AirPlay
+    /// In der Liste hervorgehobenes Gerät am Mac (nil bei AirPlay)
+    func selectedDevice(defaultID: String?) -> String? {
+        isAirPlay ? nil : (outputID.isEmpty ? defaultID : outputID)
+    }
+
+    /// Gerät am Mac angeklickt. Ist es die Standardausgabe, folgt das Radio ihr auch weiterhin,
+    /// z. B. auf AirPods, sobald man sie verbindet. Jedes andere Gerät bleibt fest gewählt.
+    func chooseDevice(_ id: String) {
+        selectOutput(id == AudioOutputs.shared.defaultID ? "" : id)
+        if mayUseAirPlay { replacePlayer() }
+    }
+
+    /// Vor dem Öffnen der AirPlay-Auswahl: Ein fest gewähltes Gerät würde ihr in die Quere kommen
+    func willChooseAirPlay() {
+        mayUseAirPlay = true
+        if !outputID.isEmpty { selectOutput("") }
+    }
+
+    /// macOS sagt der App nicht, ob AirPlay gewählt ist. Läuft das Radio, ohne dass Notchy Ton
+    /// auf einem Gerät am Mac ausgibt, muss es AirPlay sein.
+    func checkRoute() {
+        guard state == .playing, let local = AudioOutputs.isPlayingLocally() else { return }
+        let airPlay = mayUseAirPlay && !local
+        if isAirPlay != airPlay { isAirPlay = airPlay }
+    }
+
+    /// Ton auf ein bestimmtes Gerät legen; leer = Standardausgabe des Macs bzw. AirPlay
     func selectOutput(_ id: String) {
         outputID = id
         outputName = AudioOutputs.shared.devices.first { $0.id == id }?.name ?? ""
@@ -256,7 +304,7 @@ final class RadioPlayer: ObservableObject {
     /// Verschwindet der benutzte Lautsprecher (z. B. Kopfhörer getrennt), hält das Radio an,
     /// statt laut über den Mac weiterzuspielen. Wechselt der Nutzer nur das Standardgerät, läuft es weiter.
     func outputsChanged(present: Set<String>, defaultID: String?) {
-        guard isOn, let active = activeOutputID else { return }
+        guard isOn, !isAirPlay, let active = activeOutputID else { return }
         if !present.contains(active) {
             stop()
             errorMessage = "Lautsprecher getrennt, Radio angehalten."

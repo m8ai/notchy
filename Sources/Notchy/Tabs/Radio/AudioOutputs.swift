@@ -59,7 +59,9 @@ final class AudioOutputs: ObservableObject {
             guard !uid.hasPrefix("CADefaultDeviceAggregate"),
                   Self.number(id, kAudioDevicePropertyTransportType) != kAudioDeviceTransportTypeVirtual,
                   Self.number(id, kAudioDevicePropertyIsHidden) != 1 else { continue }
-            list.append(AudioOutput(id: uid, name: Self.string(id, kAudioObjectPropertyName) ?? uid,
+            // „MacBook Air-Lautsprecher“ passt nicht in die Zeile
+            let name = uid == "BuiltInSpeakerDevice" ? "Mac-Lautsprecher" : Self.string(id, kAudioObjectPropertyName)
+            list.append(AudioOutput(id: uid, name: name ?? uid,
                                     systemImage: Self.symbol(uid, Self.number(id, kAudioDevicePropertyTransportType))))
         }
         if CommandLine.arguments.contains("--radio-demo") { // nur für die Ansicht, nicht abspielbar
@@ -76,6 +78,25 @@ final class AudioOutputs: ObservableObject {
             defaultID = uid
             defaultName = current == 0 ? nil : Self.string(current, kAudioObjectPropertyName)
         }
+    }
+
+    /// Gibt Notchy gerade Ton auf einem Gerät am Mac aus? Bei AirPlay läuft der Ton nicht darüber.
+    /// nil, wenn macOS dazu nichts sagt.
+    static func isPlayingLocally() -> Bool? {
+        var address = address(kAudioHardwarePropertyTranslatePIDToProcessObject)
+        var pid = ProcessInfo.processInfo.processIdentifier
+        var process = AudioObjectID(0)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address,
+                                         UInt32(MemoryLayout<pid_t>.size), &pid, &size, &process) == noErr,
+              process != 0, let running = number(process, kAudioProcessPropertyIsRunningOutput) else { return nil }
+        guard running == 1 else { return false }
+        var list = Self.address(kAudioProcessPropertyDevices, kAudioObjectPropertyScopeOutput)
+        size = 0
+        guard AudioObjectGetPropertyDataSize(process, &list, 0, nil, &size) == noErr else { return nil }
+        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        if !ids.isEmpty { AudioObjectGetPropertyData(process, &list, 0, nil, &size, &ids) }
+        return ids.contains { number($0, kAudioDevicePropertyTransportType) != kAudioDeviceTransportTypeAirPlay }
     }
 
     private static func symbol(_ uid: String, _ transport: UInt32?) -> String {

@@ -361,9 +361,10 @@ Webradio hören, auf Wunsch auf einem anderen Lautsprecher als der übrige Ton d
 - **Abspielen:** Klick auf eine Kachel oder einen Treffer, nochmal klicken hält an. Läuft
   weiter, wenn der Notch zuklappt; dort steht dann der Sendername. Titel und Interpret
   erscheinen, wenn der Sender sie mitschickt.
-- **Lautsprecher:** Die Liste zeigt die Geräte am Mac (eingebaut, Kopfhörer, USB, HDMI)
-  zum direkten Anklicken. „Wie der Mac“ folgt der Ausgabe des Macs. Die letzte Zeile
-  („HomePod, Sonos …“) öffnet die AirPlay-Auswahl von macOS.
+- **Lautsprecher:** Die Liste zeigt die Geräte am Mac zum direkten Anklicken, meist nur
+  „Mac-Lautsprecher“; Kopfhörer oder Monitore kommen beim Verbinden dazu. Die letzte Zeile
+  („HomePod, Sonos …“) öffnet die AirPlay-Auswahl von macOS. Zurück zum Mac geht es mit
+  einem Klick auf das Gerät; das Radio verbindet sich dabei kurz neu.
 - Wird der benutzte Lautsprecher am Mac getrennt oder geht der Mac schlafen, hält das Radio an.
   Radio und Hintergrundgeräusche laufen nicht gleichzeitig.
 - **Datenschutz:** Die Suche läuft über das freie Verzeichnis
